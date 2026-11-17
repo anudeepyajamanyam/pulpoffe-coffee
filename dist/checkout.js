@@ -22,20 +22,23 @@
   ];
 
   function resolveItem(id) {
+    const catalog = (typeof window !== 'undefined' && window.OFFICIAL_PRODUCTS) ? window.OFFICIAL_PRODUCTS : PRODUCTS;
     const [baseId, size] = id.split('__');
-    const p = PRODUCTS.find(x => x.id === baseId || x.id === id) || {
+    const p = catalog.find(x => x.id === baseId || x.id === id) || {
       id,
       name: 'Kodagu Artisanal Coffee',
       price: 246,
-      image: 'media/products/bag-gold-mockup.webp',
+      image: 'media/products/gold-caramel.webp',
       pack: '100g pack'
     };
-    if (size) {
-      const multipliers = { '100g': 1, '200g': 1.92, '250g': 2.38, '500g': 4.6 };
-      const mult = multipliers[size] || 1;
-      return { ...p, price: Math.round(p.price * mult), pack: `${size} pack` };
-    }
-    return p;
+    const packSize = size || '100g';
+    const price = (p.prices && p.prices[packSize]) ? p.prices[packSize] : (p.price || 246);
+    return {
+      ...p,
+      price: price,
+      pack: `${packSize} pack`,
+      image: p.image || 'media/products/gold-caramel.webp'
+    };
   }
 
   // Load basket
@@ -65,22 +68,23 @@
       subtotal += lineTotal;
 
       const row = document.createElement('div');
-      row.style.cssText = 'display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(0,0,0,0.06)';
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(0,0,0,0.06)';
 
       const img = document.createElement('img');
-      img.src = p.image;
+      img.src = p.image || 'media/products/gold-caramel.webp';
       img.alt = p.name;
-      img.style.cssText = 'width:52px;height:52px;object-fit:cover;border-radius:6px;background:var(--alt);border:1px solid var(--line)';
+      img.className = 'checkout-item-thumb';
+      img.onerror = function() { this.src = 'media/products/gold-caramel.webp'; };
 
       const details = document.createElement('div');
       details.style.cssText = 'flex:1;min-width:0';
       details.innerHTML = `
-        <strong style="display:block;font-size:0.92rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</strong>
-        <span style="font-size:0.78rem;color:var(--muted)">Pack: ${p.pack} · Qty: ${qty}</span>
+        <strong style="display:block;font-size:0.86rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2">${p.name}</strong>
+        <span style="font-size:0.75rem;color:var(--muted)">${p.pack} · Qty: ${qty}</span>
       `;
 
       const price = document.createElement('strong');
-      price.style.cssText = 'font-size:0.95rem;color:var(--ink)';
+      price.style.cssText = 'font-size:0.88rem;color:var(--ink);white-space:nowrap';
       price.textContent = inr(lineTotal);
 
       row.append(img, details, price);
