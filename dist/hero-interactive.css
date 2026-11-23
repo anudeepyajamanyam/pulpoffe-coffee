@@ -59,23 +59,28 @@ body.home-hero-only header .logo small {
   color: #C9A56B !important;
 }
 
-body.home-hero-only header nav {
+body.home-hero-only header nav[aria-label="Main navigation"] {
   display: flex !important;
-  gap: 34px !important;
+  gap: 28px !important;
   font-size: 0.95rem !important;
   font-weight: 500 !important;
+  white-space: nowrap;
 }
-body.home-hero-only header nav a {
+body.home-hero-only header nav[aria-label="Main navigation"] a {
   padding: 6px 0 !important;
   border-bottom: 2px solid transparent !important;
   color: #D9CDB6 !important;
   text-decoration: none !important;
   transition: all 0.25s ease;
 }
-body.home-hero-only header nav a:hover,
-body.home-hero-only header nav a.on {
+body.home-hero-only header nav[aria-label="Main navigation"] a:hover,
+body.home-hero-only header nav[aria-label="Main navigation"] a.on {
   border-color: #B08D57 !important;
   color: #FFFFFF !important;
+}
+
+.mobile-nav-drawer[hidden] {
+  display: none !important;
 }
 
 body.home-hero-only header .user-btn {
@@ -357,6 +362,15 @@ body.home-hero-only header .bk b {
 }
 
 /* Responsive adjustments */
+@media (max-width: 900px) {
+  body.home-hero-only header nav[aria-label="Main navigation"] {
+    display: none !important;
+  }
+  .mobile-menu-toggle {
+    display: inline-flex !important;
+  }
+}
+
 @media (max-width: 860px) {
   body.home-hero-only {
     height: auto;

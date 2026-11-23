@@ -187,4 +187,21 @@
   }
 
   requestAnimationFrame(animate);
+
+  // Mobile menu toggle
+  const menu = document.getElementById('menu-toggle');
+  const drawer = document.getElementById('mobile-menu');
+  if (menu && drawer) {
+    menu.addEventListener('click', () => {
+      const open = menu.getAttribute('aria-expanded') === 'true';
+      menu.setAttribute('aria-expanded', String(!open));
+      drawer.hidden = open;
+    });
+    drawer.addEventListener('click', (e) => {
+      if (e.target.closest('a')) {
+        menu.setAttribute('aria-expanded', 'false');
+        drawer.hidden = true;
+      }
+    });
+  }
 })();

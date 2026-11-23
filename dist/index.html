@@ -7,11 +7,11 @@
   <meta name="description" content="Single-origin instant coffee from high-altitude estates in Kodagu, traced from estate to cup.">
   <link rel="icon" href="assets/pulpoffe-mark-light.svg">
   <link rel="stylesheet" href="brand/v2-tokens.css">
-  <link rel="stylesheet" href="hero-interactive.css">
+  <link rel="stylesheet" href="hero-cinematic.css">
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <link rel="stylesheet" href="feedback.css">
 </head>
-<body class="home-hero-only">
+<body class="home-hero-light">
   <a class="skip-link" href="#main-content" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden">Skip to main content</a>
   <div class="bar">Rooted in Kodagu. Crafted for the moments that matter.</div>
   
@@ -69,11 +69,87 @@
   </header>
 
   <main id="main-content" style="flex:1;display:flex;flex-direction:column">
-    <!-- SINGLE SCREEN HERO SECTION (Exactly matching attached layout + dynamic animations) -->
-    <section class="hero-single-screen">
-      <!-- Dynamic Floating Beans & Parallax Physics Canvas -->
-      <canvas id="hero-beans-canvas" class="hero-beans-canvas"></canvas>
+    <!-- LIGHT-MODE SINGLE SCREEN HERO WITH CINEMATIC ZOOM-OUT -->
+    <section id="hero-stage-container" class="hero-stage-container macro-zoomed">
+      <!-- Background Image Layer -->
+      <div class="hero-bg-layer"></div>
+      <!-- Soft Warm Light Scrim -->
+      <div class="hero-bg-scrim"></div>
 
+      <!-- CINEMATIC SEED FALL & SPLIT OPEN OVERLAY -->
+      <div id="cinematic-overlay" class="cinematic-overlay">
+        <div id="seed-stage" class="seed-stage">
+          <!-- Floor shadow -->
+          <div class="seed-shadow"></div>
+
+          <!-- Falling Cherry Group -->
+          <div class="cherry-drop-wrap">
+            <!-- Stem -->
+            <div class="cherry-stem">
+              <svg viewBox="0 0 30 40">
+                <path d="M 15 35 Q 24 16, 10 4" fill="none" stroke="#46662B" stroke-width="3.5" stroke-linecap="round"/>
+                <ellipse cx="15" cy="35" rx="5" ry="2.5" fill="#3B5726"/>
+              </svg>
+            </div>
+
+            <!-- Inner Coffee Bean (Revealed when cherry splits) -->
+            <div class="inner-bean">
+              <div class="bean-aura"></div>
+              <svg viewBox="0 0 100 140" style="width:100%;height:100%">
+                <defs>
+                  <linearGradient id="beanGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#D4B07B"/>
+                    <stop offset="40%" stop-color="#9A703E"/>
+                    <stop offset="85%" stop-color="#614120"/>
+                    <stop offset="100%" stop-color="#3D2411"/>
+                  </linearGradient>
+                </defs>
+                <!-- Bean Body -->
+                <path d="M 50 8 C 82 8, 94 36, 94 72 C 94 108, 82 132, 50 132 C 18 132, 6 108, 6 72 C 6 36, 18 8, 50 8 Z" fill="url(#beanGoldGrad)" filter="drop-shadow(0 6px 14px rgba(61,43,31,0.35))"/>
+                <!-- Center Crease S-Curve -->
+                <path d="M 50 18 Q 41 45, 55 72 T 48 122" fill="none" stroke="#221206" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M 50 20 Q 42 45, 54 72 T 49 120" fill="none" stroke="#EAD3B0" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+              </svg>
+            </div>
+
+            <!-- Left Cherry Half -->
+            <div class="cherry-half cherry-half-left">
+              <svg viewBox="0 0 60 140" style="width:100%;height:100%">
+                <defs>
+                  <linearGradient id="cherryLeftG" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#D92838"/>
+                    <stop offset="40%" stop-color="#9E1220"/>
+                    <stop offset="80%" stop-color="#5E0611"/>
+                    <stop offset="100%" stop-color="#380208"/>
+                  </linearGradient>
+                </defs>
+                <path d="M 56 8 C 22 8, 4 36, 4 72 C 4 108, 22 132, 56 132 Z" fill="url(#cherryLeftG)"/>
+                <path d="M 40 22 C 22 34, 14 50, 16 68 C 18 52, 26 38, 42 28 Z" fill="#FFA8B0" opacity="0.45"/>
+              </svg>
+            </div>
+
+            <!-- Right Cherry Half -->
+            <div class="cherry-half cherry-half-right">
+              <svg viewBox="0 0 60 140" style="width:100%;height:100%">
+                <defs>
+                  <linearGradient id="cherryRightG" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#C21C2C"/>
+                    <stop offset="45%" stop-color="#800D1A"/>
+                    <stop offset="85%" stop-color="#4A040D"/>
+                    <stop offset="100%" stop-color="#240105"/>
+                  </linearGradient>
+                </defs>
+                <path d="M 4 8 C 38 8, 56 36, 56 72 C 56 108, 38 132, 4 132 Z" fill="url(#cherryRightG)"/>
+                <path d="M 12 20 C 32 30, 48 50, 48 70 C 48 95, 32 115, 12 120" fill="none" stroke="rgba(0,0,0,0.22)" stroke-width="2.5"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <button id="skip-intro-btn" class="skip-intro-btn" aria-label="Skip cinematic introduction">Skip intro ✕</button>
+      </div>
+
+      <!-- MAIN HERO CONTENT (Harmonious Light Aesthetic) -->
       <div class="hero-content-wrap">
         <div class="hero-main-body">
           <div class="hero-kicker">ESTATE COFFEE · KODAGU, KARNATAKA</div>
@@ -102,7 +178,7 @@
       </div>
     </section>
 
-    <!-- Hidden blend container preserved for JS safety -->
+    <!-- Hidden safety elements -->
     <div style="display:none" aria-hidden="true">
       <span id="year">2026</span>
       <form id="blend-form">
@@ -156,35 +232,6 @@
       <button type="button" id="close-checkout-modal" style="background:none;border:none;color:#fff;font-size:1.4rem;cursor:pointer">&times;</button>
     </div>
 
-    <!-- Sign In / Auto-Fill Callout Card -->
-    <div id="checkout-auth-card" style="background:rgba(200,157,102,0.08);border:1px solid rgba(200,157,102,0.25);border-radius:6px;padding:12px 14px;margin-bottom:16px;display:flex;flex-direction:column;gap:6px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <div style="display:flex;align-items:center;gap:8px">
-          <span style="font-size:1.1rem;color:var(--honey)">☕</span>
-          <strong id="chk-auth-title" style="font-size:0.86rem;color:#F5EBE1">Save details for future roasts?</strong>
-        </div>
-        <button type="button" id="chk-auth-action-btn" style="background:transparent;border:1px solid var(--honey);color:var(--honey);font-size:0.75rem;padding:4px 10px;border-radius:3px;cursor:pointer;font-weight:600;letter-spacing:0.5px">SIGN IN</button>
-      </div>
-      <p id="chk-auth-desc" style="margin:0;font-size:0.78rem;color:#C4B6A4;line-height:1.4">
-        Sign in to auto-fill your saved address and track your Kodagu roasts, or continue below as a guest.
-      </p>
-
-      <!-- Inline Quick Sign-In Form (collapsible) -->
-      <div id="chk-inline-signin" style="display:none;margin-top:8px;padding-top:10px;border-top:1px dashed rgba(200,157,102,0.25)">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <input type="email" id="chk-inline-email" placeholder="Account email" style="width:100%;padding:8px 10px;background:#241811;border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:4px;font-size:0.82rem">
-          <input type="password" id="chk-inline-password" placeholder="Password" style="width:100%;padding:8px 10px;background:#241811;border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:4px;font-size:0.82rem">
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
-          <span id="chk-inline-error" style="font-size:0.74rem;color:#e57373"></span>
-          <div style="display:flex;gap:6px">
-            <button type="button" id="chk-inline-cancel" style="background:none;border:none;color:#aaa;font-size:0.75rem;cursor:pointer">Cancel</button>
-            <button type="button" id="chk-inline-submit" class="btn p" style="padding:4px 12px;font-size:0.78rem">Sign In &amp; Fill</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <form id="online-checkout-form" style="display:flex;flex-direction:column;gap:14px">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <label style="font-size:0.85rem;color:#D9CDB6">Full Name *<input type="text" id="chk-name" required placeholder="Your name" style="width:100%;padding:10px;background:#241811;border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:4px;margin-top:4px"></label>
@@ -193,24 +240,10 @@
       <label style="font-size:0.85rem;color:#D9CDB6">Email *<input type="email" id="chk-email" required placeholder="you@example.com" style="width:100%;padding:10px;background:#241811;border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:4px;margin-top:4px"></label>
       <label style="font-size:0.85rem;color:#D9CDB6">Street Address *<input type="text" id="chk-address" required placeholder="House / Street / Area" style="width:100%;padding:10px;background:#241811;border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:4px;margin-top:4px"></label>
       <div style="display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:10px">
-        <label style="font-size:0.85rem;color:#D9CDB6">PIN Code *
-          <input type="text" id="chk-pincode" required pattern="[0-9]{6}" maxlength="6" placeholder="560001" style="width:100%;padding:10px;background:#241811;border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:4px;margin-top:4px">
-          <small id="pincode-status" style="display:block;font-size:0.72rem;color:var(--honey-lt);margin-top:4px;min-height:14px"></small>
-        </label>
-        <label style="font-size:0.85rem;color:#D9CDB6">City / District *
-          <input type="text" id="chk-city" required placeholder="Bangalore" style="width:100%;padding:10px;background:#241811;border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:4px;margin-top:4px">
-        </label>
-        <label style="font-size:0.85rem;color:#D9CDB6">State *
-          <input type="text" id="chk-state" required placeholder="Karnataka" style="width:100%;padding:10px;background:#241811;border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:4px;margin-top:4px">
-        </label>
+        <label style="font-size:0.85rem;color:#D9CDB6">PIN Code *<input type="text" id="chk-pincode" required pattern="[0-9]{6}" maxlength="6" placeholder="560001" style="width:100%;padding:10px;background:#241811;border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:4px;margin-top:4px"></label>
+        <label style="font-size:0.85rem;color:#D9CDB6">City / District *<input type="text" id="chk-city" required placeholder="Bangalore" style="width:100%;padding:10px;background:#241811;border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:4px;margin-top:4px"></label>
+        <label style="font-size:0.85rem;color:#D9CDB6">State *<input type="text" id="chk-state" required placeholder="Karnataka" style="width:100%;padding:10px;background:#241811;border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:4px;margin-top:4px"></label>
       </div>
-
-      <!-- Save details checkbox -->
-      <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.82rem;color:#D9CDB6;cursor:pointer;margin-top:2px;user-select:none">
-        <input type="checkbox" id="chk-save-details" checked style="accent-color:var(--honey);margin-top:2px">
-        <span>Save this contact &amp; delivery info for faster 1-click checkout on future orders</span>
-      </label>
-
       <div style="background:rgba(0,0,0,0.3);padding:12px;border-radius:4px;margin-top:6px">
         <div style="display:flex;justify-content:space-between;font-size:0.85rem;color:#D9CDB6"><span>Items Total:</span><span id="modal-subtotal">₹0.00</span></div>
         <div style="display:flex;justify-content:space-between;font-size:0.85rem;color:#D9CDB6"><span>Delivery:</span><span id="modal-shipping">FREE</span></div>
@@ -225,6 +258,6 @@
   <script src="feedback.js"></script>
   <script src="shop.js"></script>
   <script src="portal.js"></script>
-  <script src="hero-interactive.js"></script>
+  <script src="hero-cinematic.js"></script>
 </body>
 </html>
