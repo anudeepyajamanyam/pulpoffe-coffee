@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -56,6 +56,17 @@ const host = '0.0.0.0';
 
 const server = createServer(async (req, res) => {
   try {
+    if (req.method === 'POST' && req.url === '/api/save-crop') {
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      const { filename, base64 } = JSON.parse(body);
+      const targetPath = join(root, 'dist', 'media', 'products', filename);
+      writeFileSync(targetPath, Buffer.from(base64, 'base64'));
+      console.log('Saved crop to:', targetPath);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, path: targetPath }));
+      return;
+    }
     const origin = `http://${req.headers.host || '127.0.0.1:' + port}`;
     const headers = new Headers();
     for (const [name, value] of Object.entries(req.headers)) {

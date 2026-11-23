@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Extract Real Coffee Bean</title>
+  <style>
+    body { background: #1a1a1a; color: #eee; font-family: sans-serif; padding: 24px; }
+    .grid { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 20px; }
+    .card { background: #2a2a2a; padding: 16px; border-radius: 8px; text-align: center; }
+    .card canvas { background: repeating-conic-gradient(#333 0% 25%, #444 0% 50%) 50% / 16px 16px; border: 1px solid #666; border-radius: 4px; }
+    button { margin-top: 10px; padding: 8px 16px; background: #b08d57; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    button:hover { background: #c9a56b; }
+    #full-canvas { border: 1px solid #555; max-width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <h1>Pulpoffe — Real Coffee Bean Extractor</h1>
+  <p>Extracting authentic coffee beans from <code>hero-poster-user.jpg</code> with smooth feathered edges.</p>
+  
+  <canvas id="full-canvas" width="800" height="422"></canvas>
+
+  <div class="grid" id="candidates-wrap"></div>
+
+  <script>
+    const fullCanvas = document.getElementById('full-canvas');
+    const fullCtx = fullCanvas.getContext('2d');
+    const candidatesWrap = document.getElementById('candidates-wrap');
+
+    // Candidate beans defined by center (cx, cy), radius x, radius y, rotation (rad), and custom crop path
+    const candidates = [
+      {
+        id: 'bean-center-538-208',
+        name: 'Candidate 1: Center-Right Focal Bean (x=538, y=208)',
+        cx: 538,
+        cy: 208,
+        rx: 26,
+        ry: 18,
+        rot: 0.1,
+        // Bounding box for extraction
+        bbox: { x: 508, y: 186, w: 60, h: 44 },
+        // Custom elliptical bezier for exact bean silhouette
+        points: [
+          [512, 208], [516, 194], [532, 188], [552, 192],
+          [566, 204], [564, 218], [548, 226], [526, 224], [514, 216]
+        ]
+      },
+      {
+        id: 'bean-upper-536-156',
+        name: 'Candidate 2: Upper Mid-Right Bean (x=536, y=156)',
+        cx: 536,
+        cy: 156,
+        rx: 24,
+        ry: 20,
+        rot: -0.25,
+        bbox: { x: 510, y: 134, w: 54, h: 46 },
+        points: [
+          [514, 156], [520, 140], [536, 136], [554, 142],
+          [562, 156], [558, 172], [540, 178], [522, 172]
+        ]
+      },
+      {
+        id: 'bean-right-724-234',
+        name: 'Candidate 3: Bright Right Bean (x=724, y=234)',
+        cx: 724,
+        cy: 234,
+        rx: 26,
+        ry: 18,
+        rot: -0.15,
+        bbox: { x: 694, y: 212, w: 60, h: 46 },
+        points: [
+          [698, 234], [704, 218], [722, 214], [744, 220],
+          [752, 234], [748, 248], [730, 254], [708, 250]
+        ]
+      },
+      {
+        id: 'bean-vertical-638-164',
+        name: 'Candidate 4: Vertical Bean (x=638, y=164)',
+        cx: 638,
+        cy: 164,
+        rx: 18,
+        ry: 26,
+        rot: 0.05,
+        bbox: { x: 618, y: 136, w: 42, h: 56 },
+        points: [
+          [638, 138], [652, 146], [656, 164], [650, 184],
+          [636, 190], [624, 180], [620, 162], [626, 144]
+        ]
+      }
+    ];
+
+    const img = new Image();
+    img.src = 'media/products/hero-poster-user.jpg';
+    img.onload = () => {
+      // Draw base image
+      fullCtx.drawImage(img, 0, 0);
+
+      // Process each candidate
+      candidates.forEach((cand, idx) => {
+        // Draw highlight overlay on full canvas
+        fullCtx.save();
+        fullCtx.strokeStyle = '#FFD700';
+        fullCtx.lineWidth = 2;
+        fullCtx.beginPath();
+        cand.points.forEach((pt, pidx) => {
+          if (pidx === 0) fullCtx.moveTo(pt[0], pt[1]);
+          else fullCtx.lineTo(pt[0], pt[1]);
+        });
+        fullCtx.closePath();
+        fullCtx.stroke();
+        fullCtx.fillStyle = '#FFD700';
+        fullCtx.font = '12px sans-serif';
+        fullCtx.fillText(`Bean #${idx+1}`, cand.bbox.x, cand.bbox.y - 4);
+        fullCtx.restore();
+
+        // Create card for candidate
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<h3>${cand.name}</h3>`;
+
+        // Create extraction canvas
+        const cropCv = document.createElement('canvas');
+        const padding = 10;
+        cropCv.width = cand.bbox.w + padding * 2;
+        cropCv.height = cand.bbox.h + padding * 2;
+        const cropCtx = cropCv.getContext('2d');
+
+        // Draw isolated bean with feathered mask
+        cropCtx.save();
+        cropCtx.translate(padding, padding);
+
+        // Path clipped
+        cropCtx.beginPath();
+        cand.points.forEach((pt, pidx) => {
+          const relX = pt[0] - cand.bbox.x;
+          const relY = pt[1] - cand.bbox.y;
+          if (pidx === 0) cropCtx.moveTo(relX, relY);
+          else cropCtx.lineTo(relX, relY);
+        });
+        cropCtx.closePath();
+        cropCtx.clip();
+
+        // Draw image segment
+        cropCtx.drawImage(
+          img,
+          cand.bbox.x, cand.bbox.y, cand.bbox.w, cand.bbox.h,
+          0, 0, cand.bbox.w, cand.bbox.h
+        );
+        cropCtx.restore();
+
+        card.appendChild(cropCv);
+
+        // Save button
+        const saveBtn = document.createElement('button');
+        saveBtn.textContent = `Use & Save Bean #${idx+1}`;
+        saveBtn.onclick = () => saveCandidate(cand, cropCv, idx+1);
+        card.appendChild(document.createElement('br'));
+        card.appendChild(saveBtn);
+
+        candidatesWrap.appendChild(card);
+      });
+
+      // Auto-save candidate 1 (Focal center bean) and candidate 3
+      autoExport();
+    };
+
+    async function saveCandidate(cand, cropCanvas, num) {
+      const dataUrl = cropCanvas.toDataURL('image/png');
+      const base64 = dataUrl.split(',')[1];
+      const filename = `hero-bean-${num}.png`;
+      try {
+        const resp = await fetch('/api/save-crop', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename, base64 })
+        });
+        const res = await resp.json();
+        alert(`Saved ${filename} successfully!`);
+      } catch(err) {
+        console.error('Save failed:', err);
+      }
+    }
+
+    async function autoExport() {
+      // Export all 4 candidates automatically
+      const cards = candidatesWrap.querySelectorAll('.card');
+      for (let i = 0; i < candidates.length; i++) {
+        const cand = candidates[i];
+        const cropCv = cards[i].querySelector('canvas');
+        const dataUrl = cropCv.toDataURL('image/png');
+        const base64 = dataUrl.split(',')[1];
+        const filename = `hero-bean-${i+1}.png`;
+        try {
+          await fetch('/api/save-crop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename, base64 })
+          });
+          console.log(`Auto-exported ${filename}`);
+        } catch(e) {
+          console.error(e);
+        }
+      }
+
+      // Also create a master JSON metadata file with exact coordinates for each candidate
+      const meta = candidates.map((c, i) => ({
+        index: i + 1,
+        filename: `hero-bean-${i+1}.png`,
+        name: c.name,
+        center: { x: c.cx, y: c.cy },
+        // Percentage relative to 800 x 422
+        percent: {
+          left: (c.cx / 800) * 100,
+          top: (c.cy / 422) * 100,
+          width: (c.bbox.w / 800) * 100,
+          height: (c.bbox.h / 422) * 100
+        },
+        bbox: c.bbox
+      }));
+
+      await fetch('/api/save-crop', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filename: 'hero-beans-meta.json',
+          base64: btoa(JSON.stringify(meta, null, 2))
+        })
+      });
+      console.log('Saved hero-beans-meta.json');
+    }
+  </script>
+</body>
+</html>

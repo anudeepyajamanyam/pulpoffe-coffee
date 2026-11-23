@@ -69,87 +69,36 @@
   </header>
 
   <main id="main-content" style="flex:1;display:flex;flex-direction:column">
-    <!-- LIGHT-MODE SINGLE SCREEN HERO WITH CINEMATIC ZOOM-OUT -->
-    <section id="hero-stage-container" class="hero-stage-container macro-zoomed">
-      <!-- Background Image Layer -->
-      <div class="hero-bg-layer"></div>
-      <!-- Soft Warm Light Scrim -->
-      <div class="hero-bg-scrim"></div>
+    <!-- SINGLE SCREEN HERO WITH REAL COFFEE BEAN FALL & MERGE -->
+    <section id="hero-stage-container" class="hero-stage-container">
+      <!-- Background Image Layer (Authentic Kodagu Roasted Beans) -->
+      <div class="hero-bg-layer" id="hero-bg"></div>
+      <!-- Left Vignette for Typography Legibility -->
+      <div class="hero-bg-vignette"></div>
 
-      <!-- CINEMATIC SEED FALL & SPLIT OPEN OVERLAY -->
-      <div id="cinematic-overlay" class="cinematic-overlay">
-        <div id="seed-stage" class="seed-stage">
-          <!-- Floor shadow -->
-          <div class="seed-shadow"></div>
-
-          <!-- Falling Cherry Group -->
-          <div class="cherry-drop-wrap">
-            <!-- Stem -->
-            <div class="cherry-stem">
-              <svg viewBox="0 0 30 40">
-                <path d="M 15 35 Q 24 16, 10 4" fill="none" stroke="#46662B" stroke-width="3.5" stroke-linecap="round"/>
-                <ellipse cx="15" cy="35" rx="5" ry="2.5" fill="#3B5726"/>
-              </svg>
-            </div>
-
-            <!-- Inner Coffee Bean (Revealed when cherry splits) -->
-            <div class="inner-bean">
-              <div class="bean-aura"></div>
-              <svg viewBox="0 0 100 140" style="width:100%;height:100%">
-                <defs>
-                  <linearGradient id="beanGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#D4B07B"/>
-                    <stop offset="40%" stop-color="#9A703E"/>
-                    <stop offset="85%" stop-color="#614120"/>
-                    <stop offset="100%" stop-color="#3D2411"/>
-                  </linearGradient>
-                </defs>
-                <!-- Bean Body -->
-                <path d="M 50 8 C 82 8, 94 36, 94 72 C 94 108, 82 132, 50 132 C 18 132, 6 108, 6 72 C 6 36, 18 8, 50 8 Z" fill="url(#beanGoldGrad)" filter="drop-shadow(0 6px 14px rgba(61,43,31,0.35))"/>
-                <!-- Center Crease S-Curve -->
-                <path d="M 50 18 Q 41 45, 55 72 T 48 122" fill="none" stroke="#221206" stroke-width="4.5" stroke-linecap="round"/>
-                <path d="M 50 20 Q 42 45, 54 72 T 49 120" fill="none" stroke="#EAD3B0" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
-              </svg>
-            </div>
-
-            <!-- Left Cherry Half -->
-            <div class="cherry-half cherry-half-left">
-              <svg viewBox="0 0 60 140" style="width:100%;height:100%">
-                <defs>
-                  <linearGradient id="cherryLeftG" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#D92838"/>
-                    <stop offset="40%" stop-color="#9E1220"/>
-                    <stop offset="80%" stop-color="#5E0611"/>
-                    <stop offset="100%" stop-color="#380208"/>
-                  </linearGradient>
-                </defs>
-                <path d="M 56 8 C 22 8, 4 36, 4 72 C 4 108, 22 132, 56 132 Z" fill="url(#cherryLeftG)"/>
-                <path d="M 40 22 C 22 34, 14 50, 16 68 C 18 52, 26 38, 42 28 Z" fill="#FFA8B0" opacity="0.45"/>
-              </svg>
-            </div>
-
-            <!-- Right Cherry Half -->
-            <div class="cherry-half cherry-half-right">
-              <svg viewBox="0 0 60 140" style="width:100%;height:100%">
-                <defs>
-                  <linearGradient id="cherryRightG" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#C21C2C"/>
-                    <stop offset="45%" stop-color="#800D1A"/>
-                    <stop offset="85%" stop-color="#4A040D"/>
-                    <stop offset="100%" stop-color="#240105"/>
-                  </linearGradient>
-                </defs>
-                <path d="M 4 8 C 38 8, 56 36, 56 72 C 56 108, 38 132, 4 132 Z" fill="url(#cherryRightG)"/>
-                <path d="M 12 20 C 32 30, 48 50, 48 70 C 48 95, 32 115, 12 120" fill="none" stroke="rgba(0,0,0,0.22)" stroke-width="2.5"/>
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        <button id="skip-intro-btn" class="skip-intro-btn" aria-label="Skip cinematic introduction">Skip intro ✕</button>
+      <!-- REAL COFFEE BEAN LANDING & MERGE STAGE -->
+      <div id="bean-landing-stage" class="bean-landing-stage">
+        <!-- Contact impact shockwave ripple -->
+        <div id="bean-ripple" class="bean-ripple"></div>
+        <!-- Natural dynamic drop shadow -->
+        <div id="bean-dynamic-shadow" class="bean-dynamic-shadow"></div>
+        <!-- Real coffee bean extracted directly from hero-poster-user.jpg -->
+        <img id="real-falling-bean" 
+             class="real-falling-bean" 
+             src="media/products/real-coffee-bean-focal.png" 
+             alt="Single origin roasted coffee bean"
+             draggable="false">
       </div>
 
-      <!-- MAIN HERO CONTENT (Harmonious Light Aesthetic) -->
+      <!-- Replay Animation Button -->
+      <button id="replay-bean-btn" class="replay-bean-btn" title="Replay bean fall animation" aria-label="Replay coffee bean fall">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+        </svg>
+        <span>Replay drop</span>
+      </button>
+
+      <!-- MAIN HERO CONTENT -->
       <div class="hero-content-wrap">
         <div class="hero-main-body">
           <div class="hero-kicker">ESTATE COFFEE · KODAGU, KARNATAKA</div>
@@ -163,6 +112,20 @@
 
         <div class="hero-proof-bar">
           <div class="hero-proof-item">
+            <b>1,000 m</b>
+            <span>Elevation</span>
+          </div>
+          <div class="hero-proof-item">
+            <b>Shade-grown</b>
+            <span>Under a forest canopy</span>
+          </div>
+          <div class="hero-proof-item">
+            <b>Hand-harvested</b>
+            <span>Ripe cherries at peak sweetness</span>
+          </div>
+        </div>
+      </div>
+    </section>
             <b>1,000 m</b>
             <span>Elevation</span>
           </div>

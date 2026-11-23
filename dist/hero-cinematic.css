@@ -1,9 +1,10 @@
 /*
- * PULPOFFE — LIGHT THEME & CINEMATIC SEED-OPENING HERO
+ * PULPOFFE — AUTHENTIC HERO & REAL COFFEE BEAN FALL & MERGE
  * 
- * 1. Warm light-mode palette matching story.html, shop.html, craft.html
- * 2. Cinematic intro: Zoomed macro angle -> coffee seed falls from top ->
- *    opens in center to reveal inner bean -> smoothly zooms out to full hero view.
+ * 1. Constant header with elegant ivory (#FAF8F5) matching story.html, shop.html, craft.html
+ * 2. Hero single-screen presentation matching original Kodagu dark-roast aesthetic
+ * 3. Photorealistic bean extracted directly from hero-poster-user.jpg
+ * 4. Smooth gravity plunge -> micro-impact rebound -> 100% seamless pixel lock into background
  */
 
 /* ── Light-Mode Page Base ── */
@@ -14,8 +15,8 @@ body.home-hero-light {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: #FBF9F5 !important;
-  color: #3D2B1F !important;
+  background: #140D08 !important;
+  color: #F5F5F5 !important;
   font-family: var(--body);
 }
 
@@ -129,7 +130,7 @@ body.home-hero-light header .bk b {
   background: rgba(138,106,54,0.1);
 }
 
-/* ── Light-Mode Hero Section ── */
+/* ── Hero Section (Single Screen) ── */
 .hero-stage-container {
   flex: 1;
   position: relative;
@@ -137,10 +138,10 @@ body.home-hero-light header .bk b {
   display: flex;
   align-items: stretch;
   overflow: hidden;
-  background-color: #FBF9F5;
+  background-color: #120C09;
 }
 
-/* Background image layer with smooth zoom capability */
+/* Background image layer */
 .hero-bg-layer {
   position: absolute;
   inset: 0;
@@ -150,218 +151,191 @@ body.home-hero-light header .bk b {
   background-position: right center;
   background-size: cover;
   background-repeat: no-repeat;
-  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1), filter 1.2s ease;
-  transform-origin: center center;
   z-index: 1;
 }
 
-/* Macro zoomed-in state for intro */
-.hero-stage-container.macro-zoomed .hero-bg-layer {
-  transform: scale(1.6);
-  filter: blur(2px) brightness(0.92);
-}
-
-/* Normal rested state */
-.hero-stage-container.hero-settled .hero-bg-layer {
-  transform: scale(1);
-  filter: blur(0px) brightness(1);
-}
-
-/* Soft Warm Light Scrim matching light theme */
-.hero-bg-scrim {
+/* Left Vignette for Typography Legibility */
+.hero-bg-vignette {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
   background: linear-gradient(90deg, 
-    rgba(251, 249, 245, 0.98) 0%, 
-    rgba(251, 249, 245, 0.94) 38%, 
-    rgba(251, 249, 245, 0.72) 62%, 
-    rgba(251, 249, 245, 0.28) 85%, 
-    rgba(251, 249, 245, 0.1) 100%);
-  transition: opacity 1s ease;
+    rgba(18, 12, 9, 0.97) 0%, 
+    rgba(18, 12, 9, 0.92) 42%, 
+    rgba(18, 12, 9, 0.55) 68%, 
+    rgba(18, 12, 9, 0.12) 88%, 
+    rgba(18, 12, 9, 0) 100%);
 }
 
-/* ── Cinematic Seed Drop & Split Overlay ── */
-.cinematic-overlay {
+/* ── Real Coffee Bean Landing Stage ── */
+.bean-landing-stage {
+  position: absolute;
+  z-index: 15;
+  pointer-events: none;
+  /* Top, left, width, height are set via JS with pixel-perfect background alignment */
+}
+
+/* The real extracted bean image */
+.real-falling-bean {
   position: absolute;
   inset: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  transition: opacity 0.8s ease, visibility 0.8s ease;
-}
-
-.cinematic-overlay.finished {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: center center;
+  transform: translateY(-115vh) scale(1.8) rotate(-35deg);
   opacity: 0;
-  visibility: hidden;
+  will-change: transform, opacity;
 }
 
-/* Central Seed Group */
-.seed-stage {
-  position: relative;
-  width: 140px;
-  height: 180px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Floor Shadow under falling seed */
-.seed-shadow {
+/* Dynamic floor shadow under falling bean */
+.bean-dynamic-shadow {
   position: absolute;
-  bottom: 0px;
+  bottom: -6px;
   left: 50%;
+  width: 80%;
+  height: 25%;
   transform: translateX(-50%) scale(0.2);
-  width: 120px;
-  height: 24px;
-  background: radial-gradient(ellipse at center, rgba(61,43,31,0.55) 0%, transparent 75%);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.8) 0%, rgba(15, 8, 4, 0.45) 50%, transparent 75%);
   border-radius: 50%;
   opacity: 0;
-  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.7s ease;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
-.seed-stage.landed .seed-shadow {
-  transform: translateX(-50%) scale(1);
-  opacity: 1;
-}
-
-.seed-stage.opened .seed-shadow {
-  transform: translateX(-50%) scale(1.3);
-  opacity: 0.8;
-}
-
-/* Falling Cherry Body */
-.cherry-drop-wrap {
-  position: relative;
-  width: 120px;
-  height: 150px;
-  transform: translateY(-500px);
-  opacity: 0;
-  transition: transform 0.75s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.3s ease;
-}
-
-.seed-stage.landed .cherry-drop-wrap {
-  transform: translateY(0);
-  opacity: 1;
-  animation: gentleBounce 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-@keyframes gentleBounce {
-  0% { transform: translateY(-30px); }
-  60% { transform: translateY(6px) scaleY(0.9) scaleX(1.1); }
-  85% { transform: translateY(-4px) scaleY(1.05) scaleX(0.98); }
-  100% { transform: translateY(0) scale(1); }
-}
-
-/* Stem on Cherry */
-.cherry-stem {
+/* Impact shockwave ripple */
+.bean-ripple {
   position: absolute;
-  top: -24px;
-  left: 48px;
-  width: 26px;
-  height: 32px;
-  z-index: 5;
-  transition: transform 0.5s ease, opacity 0.4s ease;
-  transform-origin: bottom center;
-}
-
-.seed-stage.opened .cherry-stem {
-  transform: translateY(-16px) scale(0.6);
-  opacity: 0;
-}
-
-/* Cherry Left & Right Shell Halves */
-.cherry-half {
-  position: absolute;
-  top: 10px;
-  width: 60px;
-  height: 130px;
-  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.65s ease;
-  z-index: 4;
-}
-
-.cherry-half-left {
-  left: 0;
-  transform-origin: left bottom;
-}
-
-.cherry-half-right {
-  right: 0;
-  transform-origin: right bottom;
-}
-
-/* Opened state: Shell halves peel back */
-.seed-stage.opened .cherry-half-left {
-  transform: translateX(-40px) rotate(-38deg) scale(0.92);
-  opacity: 0.4;
-}
-
-.seed-stage.opened .cherry-half-right {
-  transform: translateX(40px) rotate(38deg) scale(0.92);
-  opacity: 0.4;
-}
-
-/* Inner Coffee Bean (Revealed upon splitting) */
-.inner-bean {
-  position: absolute;
-  top: 15px;
+  top: 50%;
   left: 50%;
-  transform: translateX(-50%) scale(0.6);
-  width: 78px;
-  height: 110px;
+  width: 120%;
+  height: 120%;
+  margin-top: -60%;
+  margin-left: -60%;
+  border-radius: 50%;
+  border: 2px solid rgba(201, 165, 107, 0.7);
+  box-shadow: 0 0 16px rgba(201, 165, 107, 0.4);
   opacity: 0;
-  z-index: 2;
-  transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.6s ease;
+  pointer-events: none;
+  transform: scale(0.3);
 }
 
-.seed-stage.opened .inner-bean {
-  transform: translateX(-50%) scale(1.18);
+/* Dropping animation classes */
+.bean-landing-stage.dropping .real-falling-bean {
+  animation: beanFallAndMerge 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bean-landing-stage.dropping .bean-dynamic-shadow {
+  animation: beanShadowApproach 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bean-landing-stage.rippling .bean-ripple {
+  animation: beanContactRipple 0.75s ease-out forwards;
+}
+
+/* Settled state: Bean locks into background */
+.bean-landing-stage.settled .real-falling-bean {
+  transform: translateY(0) scale(1) rotate(0deg);
   opacity: 1;
 }
 
-/* Bean Glow Aura */
-.bean-aura {
-  position: absolute;
-  inset: -15px;
-  background: radial-gradient(circle, rgba(201, 165, 107, 0.45) 0%, transparent 70%);
-  border-radius: 50%;
-  animation: auraPulse 1.8s infinite alternate ease-in-out;
+@keyframes beanFallAndMerge {
+  0% {
+    transform: translateY(-115vh) scale(2.0) rotate(-38deg);
+    opacity: 0.85;
+  }
+  20% {
+    opacity: 1;
+  }
+  74% {
+    /* Hard contact impact with slight physical squish */
+    transform: translateY(0) scale(1.06, 0.94) rotate(2deg);
+  }
+  83% {
+    /* Micro-bounce rebound */
+    transform: translateY(-10px) scale(0.97, 1.03) rotate(-1deg);
+  }
+  92% {
+    /* Micro-settle */
+    transform: translateY(2px) scale(1.01, 0.99) rotate(0.5deg);
+  }
+  100% {
+    /* Exact 1:1 resting position and rotation matching the photo */
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+    opacity: 1;
+  }
 }
 
-@keyframes auraPulse {
-  0% { transform: scale(0.9); opacity: 0.5; }
-  100% { transform: scale(1.2); opacity: 0.9; }
+@keyframes beanShadowApproach {
+  0% {
+    transform: translateX(-50%) scale(0.2);
+    opacity: 0;
+    filter: blur(10px);
+  }
+  50% {
+    opacity: 0.35;
+    filter: blur(8px);
+  }
+  74% {
+    transform: translateX(-50%) scale(1.15);
+    opacity: 0.9;
+    filter: blur(3px);
+  }
+  83% {
+    transform: translateX(-50%) scale(0.9);
+    opacity: 0.7;
+    filter: blur(4px);
+  }
+  100% {
+    transform: translateX(-50%) scale(1);
+    opacity: 0.65;
+    filter: blur(2.5px);
+  }
 }
 
-/* Skip Intro button */
-.skip-intro-btn {
+@keyframes beanContactRipple {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+/* Replay Button */
+.replay-bean-btn {
   position: absolute;
   bottom: 24px;
   right: 24px;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(30, 20, 14, 0.75);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(61,43,31,0.2);
-  color: #3D2B1F;
+  border: 1px solid rgba(201, 165, 107, 0.35);
+  color: #D9CDB6;
   font-family: var(--body);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 500;
-  padding: 6px 14px;
+  padding: 7px 16px;
   border-radius: 999px;
   cursor: pointer;
-  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   transition: all 0.25s ease;
+  pointer-events: auto;
 }
-.skip-intro-btn:hover {
-  background: #FFFFFF;
-  border-color: #8A6A36;
-  color: #8A6A36;
+.replay-bean-btn:hover {
+  background: rgba(45, 30, 20, 0.95);
+  border-color: #B08D57;
+  color: #FFFFFF;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
-/* ── Hero Content (Settles in after Zoom-Out) ── */
+/* ── Hero Content (Estate Coffee Typography) ── */
 .hero-content-wrap {
   position: relative;
   z-index: 10;
@@ -390,15 +364,12 @@ body.home-hero-light header .bk b {
   align-items: center;
   gap: 8px;
   font-family: var(--disp);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #8A6A36;
+  color: #B08D57;
   margin-bottom: 16px;
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.8s ease 0.1s, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
 }
 
 /* Headline */
@@ -407,18 +378,15 @@ body.home-hero-light header .bk b {
   font-size: clamp(2.8rem, 5.5vw, 4.8rem);
   font-weight: 700;
   line-height: 1.06;
-  color: #2D1A10;
+  color: #FFFFFF !important;
   margin: 0 0 18px 0;
   letter-spacing: -0.02em;
-  opacity: 0;
-  transform: translateY(22px);
-  transition: opacity 0.9s ease 0.25s, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.25s;
 }
 
 .hero-headline .soft-accent {
   display: block;
   font-weight: 600;
-  color: #8A6A36;
+  color: #C9A56B !important;
 }
 
 /* Subtitle */
@@ -426,12 +394,9 @@ body.home-hero-light header .bk b {
   font-family: var(--body);
   font-size: clamp(1.05rem, 1.35vw, 1.25rem);
   line-height: 1.6;
-  color: #5E4A3B;
+  color: #D9CDB6;
   max-width: 490px;
   margin: 0 0 32px 0;
-  opacity: 0;
-  transform: translateY(22px);
-  transition: opacity 0.9s ease 0.4s, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.4s;
 }
 
 /* CTA Buttons */
@@ -440,9 +405,6 @@ body.home-hero-light header .bk b {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.9s ease 0.55s, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.55s;
 }
 
 .btn-hero-primary {
@@ -450,8 +412,8 @@ body.home-hero-light header .bk b {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(135deg, #8A6A36 0%, #6E4E1E 100%);
-  color: #FFFFFF !important;
+  background: #B08D57;
+  color: #140D08 !important;
   font-family: var(--disp);
   font-weight: 600;
   font-size: 0.98rem;
@@ -460,13 +422,13 @@ body.home-hero-light header .bk b {
   border-radius: 999px;
   text-decoration: none;
   transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 6px 20px rgba(138, 106, 54, 0.28);
+  box-shadow: 0 6px 20px rgba(176, 141, 87, 0.35);
 }
 
 .btn-hero-primary:hover {
   transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 10px 26px rgba(138, 106, 54, 0.45);
-  background: linear-gradient(135deg, #9C7A40 0%, #7E5924 100%);
+  box-shadow: 0 10px 26px rgba(176, 141, 87, 0.5);
+  background: #C9A56B;
 }
 
 .btn-hero-primary .arrow {
@@ -481,10 +443,10 @@ body.home-hero-light header .bk b {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(8px);
-  color: #3D2B1F !important;
-  border: 1.5px solid rgba(61,43,31,0.28);
+  color: #FFFFFF !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
   font-family: var(--disp);
   font-weight: 600;
   font-size: 0.98rem;
@@ -496,9 +458,9 @@ body.home-hero-light header .bk b {
 }
 
 .btn-hero-secondary:hover {
-  background: #FFFFFF;
-  border-color: #8A6A36;
-  color: #8A6A36 !important;
+  background: rgba(255, 255, 255, 0.15);
+  border-color: #B08D57;
+  color: #B08D57 !important;
   transform: translateY(-2px);
 }
 
@@ -508,11 +470,8 @@ body.home-hero-light header .bk b {
   grid-template-columns: repeat(3, 1fr);
   gap: 28px;
   padding-top: clamp(16px, 2.5vh, 26px);
-  border-top: 1px solid rgba(61,43,31,0.14);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
   width: 100%;
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.9s ease 0.7s, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.7s;
 }
 
 .hero-proof-item b {
@@ -520,7 +479,7 @@ body.home-hero-light header .bk b {
   font-family: var(--disp);
   font-size: clamp(1.2rem, 1.8vw, 1.55rem);
   font-weight: 700;
-  color: #2D1A10;
+  color: #FFFFFF;
   margin-bottom: 2px;
   letter-spacing: -0.01em;
 }
@@ -529,18 +488,8 @@ body.home-hero-light header .bk b {
   display: block;
   font-family: var(--body);
   font-size: 0.86rem;
-  color: #6B5749;
+  color: #A89B8C;
   line-height: 1.4;
-}
-
-/* Visible settled state for content */
-.hero-stage-container.hero-settled .hero-kicker,
-.hero-stage-container.hero-settled .hero-headline,
-.hero-stage-container.hero-settled .hero-sub,
-.hero-stage-container.hero-settled .hero-ctas,
-.hero-stage-container.hero-settled .hero-proof-bar {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 /* Responsive adjustments */
@@ -565,5 +514,11 @@ body.home-hero-light header .bk b {
   .hero-proof-bar {
     grid-template-columns: 1fr;
     gap: 16px;
+  }
+  .hero-bg-vignette {
+    background: linear-gradient(180deg, 
+      rgba(18, 12, 9, 0.95) 0%, 
+      rgba(18, 12, 9, 0.85) 50%, 
+      rgba(18, 12, 9, 0.5) 100%);
   }
 }
