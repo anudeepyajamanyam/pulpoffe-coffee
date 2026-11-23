@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Craft — Pulpoffe</title>
+  <meta name="description" content="Discover how Pulpoffe crafts instant coffee through freeze-drying, spray-drying, and agglomeration, traced from estate to cup.">
+  <link rel="icon" href="assets/pulpoffe-mark-light.svg">
+  <link rel="stylesheet" href="brand/v2-tokens.css">
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <link rel="stylesheet" href="feedback.css">
+</head>
+<body class="craft-page">
+  <a class="skip-link" href="#main-content" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden">Skip to main content</a>
+  <div class="bar">Rooted in Kodagu. Crafted for the moments that matter.</div>
+  
+  <header>
+    <div class="w">
+      <a class="logo" href="index.html" aria-label="Pulpoffe home">
+        <img src="brand/pulpoffe-dark.svg" alt="Pulpoffe emblem" width="28" height="36" style="height:38px;width:auto;display:inline-block">
+        <span>PULPOFFE<small>MOMENTS BREWED · IMPACTS GROWN</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="story.html">Our story</a>
+        <a href="shop.html">Our coffees</a>
+        <a href="craft.html" class="on">The craft</a>
+        <a href="contact.html?type=b2b">For business</a>
+      </nav>
+      
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="user-menu-wrap">
+          <button id="header-user-btn" class="user-btn" aria-label="Account login" title="Sign In / Account">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span id="header-user-badge" class="user-name-tag">Sign In</span>
+          </button>
+          <div id="header-user-dropdown" class="user-dropdown-popover" hidden>
+            <div id="user-popover-content"></div>
+          </div>
+        </div>
+        <button class="bk basket-open" aria-label="Open shopping basket">
+          Basket <b class="basket-count">0</b>
+        </button>
+        <button class="mobile-menu-toggle" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">
+          <span class="hamburger-icon">
+            <span></span><span></span><span></span>
+          </span>
+        </button>
+      </div>
+    </div>
+  
+    <nav id="mobile-menu" class="mobile-nav-drawer" hidden aria-label="Mobile navigation">
+      <div class="mobile-nav-inner">
+        <a href="story.html" class="mobile-nav-link">Our story</a>
+        <a href="shop.html" class="mobile-nav-link">Our coffees</a>
+        <a href="craft.html" class="mobile-nav-link">The craft</a>
+        <a href="contact.html?type=b2b" class="mobile-nav-link">For business</a>
+        <div class="mobile-nav-divider"></div>
+        <div class="mobile-nav-subrow">
+          <a href="cart.html" class="mobile-nav-sublink">🛒 View Cart</a>
+          <a href="account.html" class="mobile-nav-sublink">👤 My Account</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <!-- CRAFT HERO -->
+    <div style="background:var(--alt);padding:60px 0 40px;border-bottom:1px solid var(--line)">
+      <div class="w">
+        <span class="eye">The craft · Processing &amp; Science</span>
+        <h1 style="font-size:clamp(2.4rem, 4.5vw, 3.6rem);margin:8px 0 16px;line-height:1.15">
+          Instant coffee,<br><em>three ways.</em>
+        </h1>
+        <p style="max-width:65ch;font-size:1.12rem;color:var(--muted);margin:0 0 20px;line-height:1.65">
+          Same estate beans, different drying methods. Choose the formulation that suits your cup.
+        </p>
+      </div>
+    </div>
+
+    <!-- 3 DRYING METHODS -->
+    <section class="alt" id="craft" style="background:#FAF8F5;padding:64px 0">
+      <div class="w">
+        <div class="hd" style="margin-bottom:40px">
+          <span class="eye">Artisanal Formats</span>
+          <h2>Drying Without Sacrificing Terroir</h2>
+          <p>Instant coffee has historically traded nuance for speed. We engineered our extraction to reverse that compromise.</p>
+        </div>
+        <div class="g3" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:28px">
+          <div class="card" style="padding:32px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(61,43,31,0.05);transition:transform 0.3s ease">
+            <span class="num" style="display:inline-block;font-size:1.8rem;font-family:var(--disp);color:var(--accent);font-weight:700;margin-bottom:12px">01</span>
+            <h3 style="font-size:1.4rem;margin:0 0 10px">Freeze-dried Crystals</h3>
+            <p style="color:var(--muted);line-height:1.6;font-size:0.95rem">
+              Slow, gentle sub-zero vacuum drying that preserves volatile aromatic terpenes and delicate floral notes. Our purest single-estate expression.
+            </p>
+            <div style="margin-top:20px;padding-top:14px;border-top:1px dashed var(--line);font-size:0.85rem;color:var(--accent);font-weight:600">
+              Diamond Range · 100% Pure Coffee
+            </div>
+          </div>
+
+          <div class="card" style="padding:32px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(61,43,31,0.05);transition:transform 0.3s ease">
+            <span class="num" style="display:inline-block;font-size:1.8rem;font-family:var(--disp);color:var(--accent);font-weight:700;margin-bottom:12px">02</span>
+            <h3 style="font-size:1.4rem;margin:0 0 10px">Spray-dried Powder</h3>
+            <p style="color:var(--muted);line-height:1.6;font-size:0.95rem">
+              A fine, fast-dissolving micro-powder that emulsifies instantly with warm milk or boiling water for a smooth, classic South Indian profile.
+            </p>
+            <div style="margin-top:20px;padding-top:14px;border-top:1px dashed var(--line);font-size:0.85rem;color:var(--accent);font-weight:600">
+              Silver Range · Pure &amp; Traditional Chicory
+            </div>
+          </div>
+
+          <div class="card" style="padding:32px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(61,43,31,0.05);transition:transform 0.3s ease">
+            <span class="num" style="display:inline-block;font-size:1.8rem;font-family:var(--disp);color:var(--accent);font-weight:700;margin-bottom:12px">03</span>
+            <h3 style="font-size:1.4rem;margin:0 0 10px">Agglomerated Granules</h3>
+            <p style="color:var(--muted);line-height:1.6;font-size:0.95rem">
+              Even roasted granules crafted by re-wetting and gentle sintering. Allows artisanal infusions like Choco Orange, Hazelnut, Caramel, and Vanilla to integrate uniformly.
+            </p>
+            <div style="margin-top:20px;padding-top:14px;border-top:1px dashed var(--line);font-size:0.85rem;color:var(--accent);font-weight:600">
+              Gold Range · Flavoured Granular Infusions
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5-STEP ESTATE TO CUP PROCESS -->
+    <section class="band" id="process" style="background:#180F09;color:#FFFFFF;padding:72px 0">
+      <div class="w">
+        <span class="eye" style="color:var(--honey-lt)">Estate to cup · 1,000m Elevation</span>
+        <h2 style="color:#FFFFFF;font-size:clamp(2rem, 3.8vw, 2.8rem);margin:8px 0 12px">From a Kodagu canopy to your cup.</h2>
+        <p style="color:#D9CDB6;max-width:60ch;margin:0 0 40px;font-size:1.05rem">Five disciplined artisanal steps, every batch traceable directly back to the plantation block.</p>
+        
+        <div class="steps" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:20px">
+          <div style="padding:22px 18px;background:rgba(255,255,255,0.05);border-radius:8px;border:1px solid rgba(255,255,255,0.1)">
+            <b style="display:block;color:var(--honey-lt);font-size:1.25rem;font-family:var(--disp);margin-bottom:6px">1. Grow</b>
+            <span style="font-size:0.88rem;color:#D9CDB6">Shade-grown under high native Western Ghats forest canopies.</span>
+          </div>
+          <div style="padding:22px 18px;background:rgba(255,255,255,0.05);border-radius:8px;border:1px solid rgba(255,255,255,0.1)">
+            <b style="display:block;color:var(--honey-lt);font-size:1.25rem;font-family:var(--disp);margin-bottom:6px">2. Pick</b>
+            <span style="font-size:0.88rem;color:#D9CDB6">Ripe ruby cherries hand-selected at peak sugar Brix content.</span>
+          </div>
+          <div style="padding:22px 18px;background:rgba(255,255,255,0.05);border-radius:8px;border:1px solid rgba(255,255,255,0.1)">
+            <b style="display:block;color:var(--honey-lt);font-size:1.25rem;font-family:var(--disp);margin-bottom:6px">3. Sort</b>
+            <span style="font-size:0.88rem;color:#D9CDB6">Double-density water flotation and optical ripeness inspection.</span>
+          </div>
+          <div style="padding:22px 18px;background:rgba(255,255,255,0.05);border-radius:8px;border:1px solid rgba(255,255,255,0.1)">
+            <b style="display:block;color:var(--honey-lt);font-size:1.25rem;font-family:var(--disp);margin-bottom:6px">4. Craft</b>
+            <span style="font-size:0.88rem;color:#D9CDB6">Mountain-spring depulping, controlled drying, and aroma extraction.</span>
+          </div>
+          <div style="padding:22px 18px;background:rgba(255,255,255,0.05);border-radius:8px;border:1px solid rgba(255,255,255,0.1)">
+            <b style="display:block;color:var(--honey-lt);font-size:1.25rem;font-family:var(--disp);margin-bottom:6px">5. Pack</b>
+            <span style="font-size:0.88rem;color:#D9CDB6">Aroma-lock foil sealed at origin to seal in natural roaster freshness.</span>
+          </div>
+        </div>
+
+        <div style="margin-top:48px;text-align:center">
+          <a class="btn p" href="shop.html" style="font-size:1.05rem;padding:14px 32px">Taste our craft coffees →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="w">
+      <div>
+        <div class="logo" style="color:#F5F5F5">PULPOFFE</div>
+        <p>Purely grown. Honestly brewed.<br>Kodagu, Karnataka, India</p>
+      </div>
+      <div>
+        <h4>Explore</h4>
+        <a href="story.html">Our story</a>
+        <a href="shop.html">Our coffees</a>
+        <a href="craft.html">The craft</a>
+        <a href="contact.html?type=b2b">For business</a>
+      </div>
+      <div>
+        <h4>Connect</h4>
+        <a href="contact.html">Contact us</a>
+        <a href="account.html">My account</a>
+        <a href="admin.html">Admin</a>
+      </div>
+      <div class="cp">
+        <span>© 2026 Pulpoffe. All rights reserved.</span>
+        <span>Purely grown. Honestly brewed.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Dialogs (Cart & Checkout) -->
+  <dialog id="basket-dialog" aria-labelledby="basket-title">
+    <div class="basket-drawer-header">
+      <h2 id="basket-title">Your Basket</h2>
+      <button class="basket-close basket-drawer-close" aria-label="Close basket">&times;</button>
+    </div>
+    <div id="basket-delivery-banner" class="basket-delivery-bar">
+      <span id="delivery-progress-text">Free express delivery on orders ₹1,000+</span>
+      <span style="font-weight:600;color:#fff">Kodagu Direct</span>
+    </div>
+    <div id="cart-auth-notice" style="font-size:0.8rem;color:#D9CDB6;padding:8px 24px;background:rgba(0,0,0,0.25);border-bottom:1px solid rgba(255,255,255,0.06)">
+      <span>Order history &amp; blend tracking</span> · <a href="account.html" style="color:var(--honey-lt);text-decoration:underline">Sign in / Register →</a>
+    </div>
+    <div id="basket-items" class="basket-drawer-body"></div>
+    <div class="basket-drawer-footer">
+      <div style="display:flex;justify-content:space-between;font-size:0.88rem;color:#D9CDB6">
+        <span>Items Subtotal</span><span id="breakdown-subtotal">₹0.00</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:0.88rem;color:#D9CDB6">
+        <span>Estimated Delivery</span><span id="breakdown-shipping">FREE</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,0.15);padding-top:10px;font-weight:600;font-size:1.05rem">
+        <span>Total Payable</span><strong id="basket-total-amount" style="color:var(--honey-lt)">₹0.00</strong>
+      </div>
+      <button id="buy-razorpay-btn" class="btn p" style="width:100%;justify-content:center;padding:12px;font-size:0.95rem">Proceed to Checkout →</button>
+    </div>
+  </dialog>
+
+  <div class="basket-toast" role="status" aria-live="polite"></div>
+  <script src="feedback.js"></script>
+  <script src="shop.js"></script>
+  <script src="portal.js"></script>
+</body>
+</html>

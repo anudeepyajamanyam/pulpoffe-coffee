@@ -7,28 +7,29 @@
   <meta name="description" content="Single-origin instant coffee from high-altitude estates in Kodagu, traced from estate to cup.">
   <link rel="icon" href="assets/pulpoffe-mark-light.svg">
   <link rel="stylesheet" href="brand/v2-tokens.css">
+  <link rel="stylesheet" href="hero-interactive.css">
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <link rel="stylesheet" href="feedback.css">
 </head>
-<body>
+<body class="home-hero-only">
   <a class="skip-link" href="#main-content" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden">Skip to main content</a>
   <div class="bar">Rooted in Kodagu. Crafted for the moments that matter.</div>
   
   <header>
     <div class="w">
-      <a class="logo" href="#top" aria-label="Pulpoffe home">
+      <a class="logo" href="index.html" aria-label="Pulpoffe home">
         <img src="brand/pulpoffe-dark.svg" alt="Pulpoffe emblem" width="28" height="36" style="height:38px;width:auto;display:inline-block">
         <span>PULPOFFE<small>MOMENTS BREWED · IMPACTS GROWN</small></span>
       </a>
       <nav aria-label="Main navigation">
-        <a href="#story">Our story</a>
-        <a href="#coffees" class="on">Our coffees</a>
-        <a href="#craft">The craft</a>
-        <a href="#business">For business</a>
+        <a href="story.html">Our story</a>
+        <a href="shop.html">Our coffees</a>
+        <a href="craft.html">The craft</a>
+        <a href="contact.html?type=b2b">For business</a>
       </nav>
       
       <div style="display:flex;align-items:center;gap:12px">
-        <!-- User Account / Login Button (Levista style) -->
+        <!-- User Account / Login Button -->
         <div class="user-menu-wrap">
           <button id="header-user-btn" class="user-btn" aria-label="Account login" title="Sign In / Account">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -54,9 +55,9 @@
   
     <nav id="mobile-menu" class="mobile-nav-drawer" hidden aria-label="Mobile navigation">
       <div class="mobile-nav-inner">
-        <a href="#story" class="mobile-nav-link">Our story</a>
+        <a href="story.html" class="mobile-nav-link">Our story</a>
         <a href="shop.html" class="mobile-nav-link">Our coffees</a>
-        <a href="#craft" class="mobile-nav-link">The craft</a>
+        <a href="craft.html" class="mobile-nav-link">The craft</a>
         <a href="contact.html?type=b2b" class="mobile-nav-link">For business</a>
         <div class="mobile-nav-divider"></div>
         <div class="mobile-nav-subrow">
@@ -67,233 +68,43 @@
     </nav>
   </header>
 
-  <main id="main-content">
-    <!-- HERO SECTION -->
-    <div class="hero" id="top">
-      <video class="hero-video-bg" autoplay muted loop playsinline poster="media/estate/estate-hero-landscape-1280.webp" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0">
-        <source src="media/videos/hero-video.mp4" type="video/mp4">
-      </video>
-      <div class="hero-scrim" style="position:absolute;inset:0;background:linear-gradient(90deg, rgba(12,7,3,0.96) 0%, rgba(12,7,3,0.88) 38%, rgba(12,7,3,0.52) 65%, rgba(12,7,3,0.15) 100%);z-index:1;pointer-events:none"></div>
-      <div class="w" style="position:relative;z-index:2">
-        <span class="eye">Estate coffee · Kodagu, Karnataka</span>
-        <h1>Purely grown. <em>Honestly brewed.</em></h1>
-        <p>Single-origin instant coffee from high-altitude estates in Kodagu, traced from estate to cup.</p>
-        <div class="cta">
-          <a class="btn p" href="#coffees">Shop coffee →</a>
-          <a class="btn s" href="#story">See the estate story</a>
-        </div>
-        <div class="proof">
-          <div><b>1,000 m</b><span>Elevation</span></div>
-          <div><b>Shade-grown</b><span>Under a forest canopy</span></div>
-          <div><b>Hand-harvested</b><span>Ripe cherries at peak sweetness</span></div>
-        </div>
-      </div>
-    </div>
+  <main id="main-content" style="flex:1;display:flex;flex-direction:column">
+    <!-- SINGLE SCREEN HERO SECTION (Exactly matching attached layout + dynamic animations) -->
+    <section class="hero-single-screen">
+      <!-- Dynamic Floating Beans & Parallax Physics Canvas -->
+      <canvas id="hero-beans-canvas" class="hero-beans-canvas"></canvas>
 
-    <!-- TRUST STRIP -->
-    <div class="trust">
-      <div class="w">
-        <div><b>Single origin</b>One region, one story: Kodagu</div>
-        <div><b>Estate-to-cup traceability</b>Know where every cup began</div>
-        <div><b>Direct from farmers</b>Ethical, fair relationships</div>
-      </div>
-    </div>
-
-    <!-- OUR STORY -->
-    <section id="story">
-      <div class="w split">
-        <img src="media/estate/estate-cherries-hands-1-1280.webp" alt="A hand holding freshly picked red coffee cherries in Kodagu" loading="lazy">
-        <div>
-          <span class="eye">Our story · Kodagu, Karnataka</span>
-          <h2>From Ripe Ruby Cherry to Honest Cup.</h2>
-          <p>Coffee is a fruit before it is a brew. On our high-altitude Kodagu estates, harvesters walk shade-dappled rows selecting only deep-red, fully ripe coffee cherries at peak natural sugar concentration — never stripped green by mechanical harvesters.</p>
-          <p style="margin-top:12px;color:var(--muted)">Within hours of picking, the cherries are depulped at the estate, washed in mountain spring water, and dried with care. We then craft single-origin spray-dried, granular, and freeze-dried coffees that protect the authentic floral, chocolate, and citrus terroir of the Western Ghats.</p>
-          <div style="display:flex;gap:24px;margin-top:20px;flex-wrap:wrap">
-            <div><strong style="color:var(--accent);display:block;font-size:1.15rem;font-family:var(--disp)">1,100m</strong><small style="color:var(--muted)">Highland Elevation</small></div>
-            <div><strong style="color:var(--accent);display:block;font-size:1.15rem;font-family:var(--disp)">100%</strong><small style="color:var(--muted)">Estate Traceable</small></div>
-            <div><strong style="color:var(--accent);display:block;font-size:1.15rem;font-family:var(--disp)">3 Tiers</strong><small style="color:var(--muted)">Gold · Silver · Diamond</small></div>
+      <div class="hero-content-wrap">
+        <div class="hero-main-body">
+          <div class="hero-kicker">ESTATE COFFEE · KODAGU, KARNATAKA</div>
+          <h1 class="hero-headline">Purely grown.<br><span class="soft-accent">Honestly brewed.</span></h1>
+          <p class="hero-sub">Single-origin instant coffee from high-altitude estates in Kodagu, traced from estate to cup.</p>
+          <div class="hero-ctas">
+            <a class="btn-hero-primary" href="shop.html">Shop coffee <span class="arrow">→</span></a>
+            <a class="btn-hero-secondary" href="story.html">See the estate story</a>
           </div>
-          <p style="margin-top:24px"><a class="link" href="#timeline">Explore our founding timeline ↓</a></p>
         </div>
-      </div>
 
-      <!-- Timeline & Terroir Strip -->
-      <div id="timeline" class="w" style="margin-top:48px;border-top:1px solid var(--line);padding-top:40px">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:20px">
-          <div style="padding:20px;background:var(--card);border:1px solid var(--line);border-radius:6px">
-            <span style="font-family:var(--disp);color:var(--accent);font-weight:600;font-size:0.85rem">2019</span>
-            <h4 style="margin:4px 0 6px;font-size:1.05rem">The Idea Takes Root</h4>
-            <p style="font-size:0.85rem;color:var(--muted);margin:0;line-height:1.5">Asking why instant coffee has to be mediocre. Sourcing trials begin in Bangalore.</p>
+        <div class="hero-proof-bar">
+          <div class="hero-proof-item">
+            <b>1,000 m</b>
+            <span>Elevation</span>
           </div>
-          <div style="padding:20px;background:var(--card);border:1px solid var(--line);border-radius:6px">
-            <span style="font-family:var(--disp);color:var(--accent);font-weight:600;font-size:0.85rem">2021</span>
-            <h4 style="margin:4px 0 6px;font-size:1.05rem">First Kodagu Expedition</h4>
-            <p style="font-size:0.85rem;color:var(--muted);margin:0;line-height:1.5">Direct grower pacts established across high-altitude estates in Coorg.</p>
+          <div class="hero-proof-item">
+            <b>Shade-grown</b>
+            <span>Under a forest canopy</span>
           </div>
-          <div style="padding:20px;background:var(--card);border:1px solid var(--line);border-radius:6px">
-            <span style="font-family:var(--disp);color:var(--accent);font-weight:600;font-size:0.85rem">2022</span>
-            <h4 style="margin:4px 0 6px;font-size:1.05rem">Three Ranges Formulated</h4>
-            <p style="font-size:0.85rem;color:var(--muted);margin:0;line-height:1.5">Silver, Gold, and Diamond tiers perfected after 18 months of cupping trials.</p>
-          </div>
-          <div style="padding:20px;background:var(--card);border:1px solid var(--line);border-radius:6px">
-            <span style="font-family:var(--disp);color:var(--accent);font-weight:600;font-size:0.85rem">2024–2026</span>
-            <h4 style="margin:4px 0 6px;font-size:1.05rem">Pan-India &amp; Exports</h4>
-            <p style="font-size:0.85rem;color:var(--muted);margin:0;line-height:1.5">Reaching coffee lovers pan-India and expanding to the UAE &amp; Singapore diaspora.</p>
+          <div class="hero-proof-item">
+            <b>Hand-harvested</b>
+            <span>Ripe cherries at peak sweetness</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- THE CRAFT -->
-    <section class="alt" id="craft">
-      <div class="w">
-        <div class="hd">
-          <span class="eye">The craft</span>
-          <h2>Instant coffee, three ways.</h2>
-          <p>Same estate beans, different drying methods. Choose the one that suits your cup.</p>
-        </div>
-        <div class="g3">
-          <div class="card">
-            <span class="num">01</span>
-            <h3>Freeze-dried</h3>
-            <p>Slow, gentle drying that keeps delicate aroma. Our purest instant.</p>
-          </div>
-          <div class="card">
-            <span class="num">02</span>
-            <h3>Spray-dried</h3>
-            <p>A fine, fast-dissolving powder for an easy everyday cup.</p>
-          </div>
-          <div class="card">
-            <span class="num">03</span>
-            <h3>Agglomerated</h3>
-            <p>Even granules that dissolve smoothly, pure or blended with chicory.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- OUR COFFEES (Four Collections / Tiles) -->
-    <section id="coffees">
-      <div class="w">
-        <div class="hd">
-          <span class="eye">Our coffees</span>
-          <h2>Three ranges. Fourteen handcrafted coffees.</h2>
-          <p>Single-origin Kodagu estate coffees across Gold, Silver, and Diamond ranges.</p>
-        </div>
-        <div class="g4">
-          <a class="tile t1" href="shop.html?collection=gold">
-            <span class="tile-watermark">I</span>
-            <div class="tile-top">
-              <span class="tile-badge">Collection I</span>
-              
-            </div>
-            <div class="tile-content">
-              <h3>Gold Range</h3>
-              <div class="tile-tags">
-                <span>Choco Orange</span><span>Vanilla</span><span>Hazelnut</span>
-              </div>
-              <p class="tile-desc">Artisanal infusions crafted with high-altitude Kodagu granular instant coffee.</p>
-              <span class="tile-link">Explore flavours →</span>
-            </div>
-          </a>
-
-          <a class="tile t2" href="shop.html?collection=silver">
-            <span class="tile-watermark">II</span>
-            <div class="tile-top">
-              <span class="tile-badge">Collection II</span>
-              
-            </div>
-            <div class="tile-content">
-              <h3>Silver Range</h3>
-              <div class="tile-tags">
-                <span>Prime 70/30</span><span>Imperial 60/40</span><span>Pure</span>
-              </div>
-              <p class="tile-desc">Highland Arabica &amp; Robusta blends, pure or traditionally paired with chicory.</p>
-              <span class="tile-link">Explore blends →</span>
-            </div>
-          </a>
-
-          <a class="tile t3" href="shop.html?collection=diamond">
-            <span class="tile-watermark">III</span>
-            <div class="tile-top">
-              <span class="tile-badge">Collection III</span>
-              
-            </div>
-            <div class="tile-content">
-              <h3>Diamond Range</h3>
-              <div class="tile-tags">
-                <span>Freeze-Dried Pure</span><span>Spiced Reserve</span>
-              </div>
-              <p class="tile-desc">Single-estate reserve crystals, slow freeze-dried to capture origin aromatics.</p>
-              <span class="tile-link">Explore reserve →</span>
-            </div>
-          </a>
-
-          <a class="tile t4" href="contact.html?type=b2b">
-            <span class="tile-watermark">B2B</span>
-            <div class="tile-top">
-              <span class="tile-badge">Enterprise</span>
-              
-            </div>
-            <div class="tile-content">
-              <h3>For Business</h3>
-              <div class="tile-tags">
-                <span>Cafés</span><span>Hotels</span><span>White-Label</span>
-              </div>
-              <p class="tile-desc">Bulk roast contracts, custom blends, and direct estate supply for hospitality.</p>
-              <span class="tile-link">Request B2B quote →</span>
-            </div>
-          </a>
-        </div>
-        <p style="margin-top:28px">
-          <a class="link" href="shop.html">See all coffees &amp; prices →</a>
-        </p>
-      </div>
-    </section>
-
-    <!-- ESTATE TO CUP (Authentic Kodagu Rainforest Canopy) -->
-    <section class="band" id="process">
-      <div class="w">
-        <span class="eye">Estate to cup · 1,000m Elevation</span>
-        <h2>From a Kodagu canopy to your cup.</h2>
-        <p>Five careful artisanal steps, every batch traceable from estate to cup.</p>
-        <div class="steps">
-          <div><b>Grow</b>Shade-grown under native canopy</div>
-          <div><b>Pick</b>Ripe ruby cherries by hand</div>
-          <div><b>Sort</b>Density &amp; ripeness inspected</div>
-          <div><b>Craft</b>Mountain-water depulped &amp; dried</div>
-          <div><b>Pack</b>Aroma-lock foil sealed at origin</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PEOPLE · PLACE -->
-    <section id="people">
-      <div class="w split">
-        <div>
-          <span class="eye">People · Place</span>
-          <h2>A shared rhythm.</h2>
-          <p>Behind every jar is a community of pickers, sorters and farmers. We work with them directly, so the care in the cup is the care in the estate.</p>
-          <a class="link" href="#story">Meet our growers &amp; terroir →</a>
-        </div>
-        <img src="media/estate/estate-canopy-1-1280.webp" alt="Sunlit shade trees over coffee plants on a Kodagu estate" loading="lazy">
-      </div>
-    </section>
-
-    <!-- FOR BUSINESS -->
-    <div class="b2b" id="business">
-      <div class="w" style="padding-top:56px;padding-bottom:56px">
-        <div>
-          <span class="eye" style="color:var(--honey-lt)">For business</span>
-          <h2 style="margin-bottom:10px">Sourcing for a café, retailer or brand?</h2>
-          <p>Tell us what you need and we’ll build a pricing enquiry around it.</p>
-        </div>
-        <a class="btn p" href="contact.html?type=b2b">Request a B2B quote →</a>
-      </div>
-    </div>
-
-    <!-- Hidden blend container preserved for JS safety per 0A -->
+    <!-- Hidden blend container preserved for JS safety -->
     <div style="display:none" aria-hidden="true">
+      <span id="year">2026</span>
       <form id="blend-form">
         <input type="radio" name="format" value="Instant" checked>
         <input id="ratio" type="range" min="60" max="100" value="70">
@@ -305,35 +116,7 @@
     </div>
   </main>
 
-  <!-- FOOTER -->
-  <footer>
-    <div class="w">
-      <div>
-        <div class="logo" style="color:#F5F5F5">PULPOFFE</div>
-        <p>Purely grown. Honestly brewed.<br>Kodagu, Karnataka, India</p>
-      </div>
-      <div>
-        <h4>Explore</h4>
-        <a href="#story">Our story</a>
-        <a href="#coffees">Our coffees</a>
-        <a href="shop.html">Shop coffee</a>
-        <a href="#business">For business</a>
-      </div>
-      <div>
-        <h4>Connect</h4>
-        <a href="contact.html">Contact us</a>
-        <a href="account.html">My account</a>
-        <a href="admin.html">Admin</a>
-      </div>
-      <div class="cp">
-        <span>© 2026 Pulpoffe. All rights reserved.</span>
-        <span>Purely grown. Honestly brewed.</span>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Dialogs (Cart & Checkout) -->
-  <!-- Dialogs (Cart & Checkout) -->
+  <!-- Dialogs (Basket Drawer & Checkout Modal) -->
   <dialog id="basket-dialog" aria-labelledby="basket-title">
     <div class="basket-drawer-header">
       <h2 id="basket-title">Your Basket</h2>
@@ -440,8 +223,8 @@
 
   <div class="basket-toast" role="status" aria-live="polite"></div>
   <script src="feedback.js"></script>
-  <script src="app.js"></script>
   <script src="shop.js"></script>
   <script src="portal.js"></script>
+  <script src="hero-interactive.js"></script>
 </body>
 </html>
