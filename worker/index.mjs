@@ -45,28 +45,33 @@ async function verifyPassword(password, stored) {
 
 async function userFor(request, env) {
   if (!env.DB?.prepare) return null;
-  let token = null;
+  const candidates = [];
   const authHeader = request.headers.get('Authorization') || '';
   if (authHeader.startsWith('Bearer ')) {
-    token = authHeader.slice(7).trim();
-  } else {
-    const cookie = request.headers.get('Cookie') || '';
-    const match = cookie.match(/(?:^|;\s*)pulpoffe_token=([^;]+)/);
-    if (match) token = decodeURIComponent(match[1]);
+    const t = authHeader.slice(7).trim();
+    if (t) candidates.push(t);
   }
-  if (!token) return null;
+  const cookie = request.headers.get('Cookie') || '';
+  const match = cookie.match(/(?:^|;\s*)pulpoffe_token=([^;]+)/);
+  if (match) {
+    const ct = decodeURIComponent(match[1]);
+    if (ct && !candidates.includes(ct)) candidates.push(ct);
+  }
+  if (!candidates.length) return null;
 
   try {
     const now = new Date().toISOString();
-    const row = await env.DB.prepare(
-      `SELECT u.id, u.name, u.email, u.role FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token = ? AND s.expires_at > ?`
-    ).bind(token, now).first();
-
-    if (!row) return null;
-
     const admins = String(env.ADMIN_EMAILS || 'admin@pulpoffe.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-    const role = admins.includes(row.email.toLowerCase()) ? 'admin' : (row.role || 'customer');
-    return { id: row.id, name: row.name, email: row.email, role, token };
+    for (const token of candidates) {
+      const row = await env.DB.prepare(
+        `SELECT u.id, u.name, u.email, u.role FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token = ? AND s.expires_at > ?`
+      ).bind(token, now).first();
+      if (row) {
+        const role = admins.includes(row.email.toLowerCase()) ? 'admin' : (row.role || 'customer');
+        return { id: row.id, name: row.name, email: row.email, role, token };
+      }
+    }
+    return null;
   } catch {
     return null;
   }

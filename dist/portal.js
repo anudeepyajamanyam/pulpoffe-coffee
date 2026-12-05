@@ -99,11 +99,11 @@ async function api(path, options = {}) {
         try { localStorage.setItem('pulpoffe_user', JSON.stringify(parsed.user)); } catch {}
         try { window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed')); } catch {}
       } else {
-        // Check if user has a local simulated/Google session token
+        // Check if user has a local simulated/Google session token (never on Admin page)
         try {
           const tok = getToken();
           const uStr = localStorage.getItem('pulpoffe_user');
-          if (uStr && (tok.startsWith('plf_token_') || tok.startsWith('plf_google_'))) {
+          if (!isAdmin && uStr && (tok.startsWith('plf_token_') || tok.startsWith('plf_google_'))) {
             return { authenticated: true, user: JSON.parse(uStr) };
           }
           localStorage.removeItem('pulpoffe_user');
@@ -117,6 +117,14 @@ async function api(path, options = {}) {
 
   // 2. If server returned an intentional JSON API error (e.g. 401 Unauthorized or 409 Conflict)
   if (r && !r.ok && isJson && parsed && (parsed.error || parsed.message)) {
+    if (r.status === 401 && path.startsWith('/api/admin/')) {
+      setToken('');
+      try { localStorage.removeItem('pulpoffe_user'); } catch {}
+      if ($('#admin-auth')) $('#admin-auth').hidden = false;
+      if ($('#admin-dashboard')) $('#admin-dashboard').hidden = true;
+      if ($('#admin-signout-btn')) $('#admin-signout-btn').hidden = true;
+      if ($('#admin-error')) $('#admin-error').textContent = 'Your admin session expired. Please sign in again.';
+    }
     const err = new Error(parsed.error || parsed.message);
     err.status = r.status;
     throw err;
