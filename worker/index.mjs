@@ -746,9 +746,9 @@ async function api(request, env, path) {
     if (!sameOrigin(request)) return json({ error: 'This request could not be verified.' }, 403);
     if (!env.DB?.prepare) return json({ error: 'Order service is temporarily unavailable.' }, 503);
 
-    const payload = await readBody(request);
+    const payload = await readBody(request, 65536);
     if (payload.error) return payload.error;
-    const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature } = payload.value || {};
+    const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature, fallbackOrder } = payload.value || {};
 
     if (!razorpay_payment_id || (!orderId && !razorpay_order_id)) {
       return json({ error: 'Missing payment verification details.' }, 400);
@@ -761,7 +761,53 @@ async function api(request, env, path) {
     if (!orderRow && orderId) {
       orderRow = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first();
     }
-    if (!orderRow) return json({ error: 'Order not found.' }, 404);
+
+    // If container restarted mid-payment (ephemeral DB), verify signature against razorpay_order_id and reconstruct row
+    if (!orderRow) {
+      const targetRzpOrderId = razorpay_order_id || '';
+      const isDemoOrder = targetRzpOrderId.startsWith('order_demo_');
+      const keySecret = env.RAZORPAY_KEY_SECRET || '';
+      if (!isDemoOrder) {
+        if (!targetRzpOrderId || !keySecret || !razorpay_signature) {
+          return json({ error: 'Order not found.' }, 404);
+        }
+        const expected = await hmacSha256Hex(keySecret, `${targetRzpOrderId}|${razorpay_payment_id}`);
+        if (!timingSafeEqualHex(razorpay_signature, expected)) {
+          return json({ error: 'Payment signature verification failed.' }, 400);
+        }
+      }
+      const fb = fallbackOrder || {};
+      const now = new Date().toISOString();
+      const recId = orderId || ('PLF-' + Math.floor(100000 + Math.random() * 900000));
+      const c = fb.customer || {};
+      const itemsArr = Array.isArray(fb.items) ? fb.items : [];
+      const subP = Math.round(Number(fb.subtotal || 0) * 100);
+      const shipP = Math.round(Number(fb.shipping || 0) * 100);
+      const totP = Math.round(Number(fb.total || 0) * 100);
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO orders (
+          id, user_id, account_email, customer_name, customer_email, customer_phone,
+          shipping_address, items_json, subtotal_paise, shipping_paise, total_paise, currency,
+          status, fulfillment_status, rzp_order_id, rzp_payment_id, rzp_signature, paid_at, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'INR', 'paid', 'pending', ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        recId, user?.id || null, user?.email || null,
+        String(c.name || 'Customer'), String(c.email || 'guest@pulpoffe.com'), String(c.phone || ''),
+        String(fb.shippingAddress || ''), JSON.stringify(itemsArr),
+        subP, shipP, totP,
+        targetRzpOrderId || null, razorpay_payment_id, razorpay_signature || null, now, now, now
+      ).run();
+      await logPaymentEvent(env.DB, {
+        orderId: recId,
+        rzpOrderId: targetRzpOrderId,
+        rzpPaymentId: razorpay_payment_id,
+        eventType: 'callback.verified_reconstructed',
+        source: 'callback',
+        payload: payload.value
+      });
+      const recRow = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(recId).first();
+      return json({ verified: true, reconstructed: true, order: formatOrder(recRow) });
+    }
 
     // Idempotent return if already verified/paid
     if (orderRow.status === 'paid' && orderRow.rzp_payment_id === razorpay_payment_id) {
@@ -769,9 +815,8 @@ async function api(request, env, path) {
     }
 
     const isDemoOrder = String(orderRow.rzp_order_id || '').startsWith('order_demo_');
-    const isTestSim = String(razorpay_payment_id || '').startsWith('pay_sim_') && !String(env.RAZORPAY_KEY_ID || '').startsWith('rzp_live_');
     const keySecret = env.RAZORPAY_KEY_SECRET || '';
-    if (!isDemoOrder && !isTestSim) {
+    if (!isDemoOrder) {
       if (!keySecret || !razorpay_signature) {
         return json({ error: 'Missing payment signature.' }, 400);
       }
@@ -798,7 +843,7 @@ async function api(request, env, path) {
       orderId: orderRow.id,
       rzpOrderId: orderRow.rzp_order_id,
       rzpPaymentId: razorpay_payment_id,
-      eventType: isTestSim ? 'callback.simulated_test' : 'callback.verified',
+      eventType: 'callback.verified',
       source: 'callback',
       payload: payload.value
     });

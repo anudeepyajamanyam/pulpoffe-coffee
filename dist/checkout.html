@@ -215,31 +215,8 @@
               </div>
             </div>
 
-            <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
-              <label style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1.5px solid var(--honey);border-radius:8px;background:rgba(200,157,102,0.06);cursor:pointer">
-                <input type="radio" name="paymentMode" value="razorpay" checked style="accent-color:var(--honey);margin-top:3px;width:16px;height:16px">
-                <div>
-                  <strong style="display:block;font-size:0.9rem;color:var(--ink)">Razorpay Secure Checkout (UPI / Cards / NetBanking)</strong>
-                  <span style="font-size:0.78rem;color:var(--muted)">Opens Razorpay’s PCI-DSS hosted checkout to enter UPI ID or card details securely.</span>
-                </div>
-              </label>
-
-              <div id="chk-sim-card" style="border:1px dashed var(--line);border-radius:8px;padding:12px 14px;background:var(--bg)">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-                  <span style="font-size:0.76rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted)">Dev / QA Test Simulator</span>
-                  <span style="font-size:0.72rem;background:#3b2e16;color:#f5d598;padding:2px 8px;border-radius:10px;font-weight:600">Test Mode Only</span>
-                </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                  <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(46,125,50,0.35);border-radius:6px;background:#fff;cursor:pointer;font-size:0.82rem;color:#2E7D32;font-weight:600">
-                    <input type="radio" name="paymentMode" value="sim_success" style="accent-color:#2E7D32;width:15px;height:15px">
-                    <span>Simulate Success ✓</span>
-                  </label>
-                  <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(192,57,43,0.35);border-radius:6px;background:#fff;cursor:pointer;font-size:0.82rem;color:#c0392b;font-weight:600">
-                    <input type="radio" name="paymentMode" value="sim_fail" style="accent-color:#c0392b;width:15px;height:15px">
-                    <span>Simulate Failure ✕</span>
-                  </label>
-                </div>
-              </div>
+            <div style="margin-bottom:16px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:0.84rem;color:var(--ink);line-height:1.5">
+              🔒 <strong>Razorpay Secure Checkout:</strong> Instant UPI (GPay, PhonePe, Paytm), All Cards &amp; NetBanking. PCI-DSS 256-bit SSL encrypted.
             </div>
 
             <button type="submit" id="checkout-pay-btn" class="checkout-pay-btn">

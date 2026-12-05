@@ -368,7 +368,8 @@
               orderId,
               razorpay_order_id: response.razorpay_order_id || rzpOrderId,
               razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature || ''
+              razorpay_signature: response.razorpay_signature || '',
+              fallbackOrder: { customer, shippingAddress, items, subtotal, shipping, total: grandTotal }
             })
           });
           const verifyData = await verifyRes.json().catch(() => ({}));
@@ -432,31 +433,6 @@
           }
         }
       };
-
-      const selectedMode = document.querySelector('input[name="paymentMode"]:checked')?.value || 'razorpay';
-      if (selectedMode === 'sim_success') {
-        if (statusMsg) {
-          statusMsg.style.color = '#2E7D32';
-          statusMsg.textContent = 'Simulating successful payment (Test Mode)…';
-        }
-        setTimeout(() => {
-          options.handler({
-            razorpay_order_id: rzpOrderId,
-            razorpay_payment_id: 'pay_sim_' + Math.random().toString(36).substring(2, 10)
-          });
-        }, 500);
-        return;
-      }
-      if (selectedMode === 'sim_fail') {
-        if (statusMsg) {
-          statusMsg.style.color = '#c0392b';
-          statusMsg.textContent = 'Simulating payment failure (Test Mode)…';
-        }
-        setTimeout(() => {
-          handleFailedOrCancelled('Simulated payment failure (Test Mode)');
-        }, 500);
-        return;
-      }
 
       const isMock = !orderRes?.key || orderRes.key.includes('DemoKey') || !window.Razorpay;
       if (isMock) {
