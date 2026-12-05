@@ -276,7 +276,10 @@
   }
 
   async function loadTracking() {
-    if (refreshBtn) refreshBtn.disabled = true;
+    if (refreshBtn) {
+      refreshBtn.disabled = true;
+      refreshBtn.classList.add('is-refreshing');
+    }
     if (fallbackRefreshBtn) fallbackRefreshBtn.disabled = true;
 
     try {
@@ -308,7 +311,10 @@
       statusMessage.textContent = 'Unable to load order status right now. Please try again.';
       if (fallbackRefreshBtn) fallbackRefreshBtn.hidden = false;
     } finally {
-      if (refreshBtn) refreshBtn.disabled = false;
+      if (refreshBtn) {
+        refreshBtn.disabled = false;
+        refreshBtn.classList.remove('is-refreshing');
+      }
       if (fallbackRefreshBtn) fallbackRefreshBtn.disabled = false;
     }
   }

@@ -55,11 +55,10 @@
       background: linear-gradient(135deg, #053502 0%, #0d4a09 100%);
       color: #FFFFFF;
       padding: 26px 28px;
-      display: flex;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
+      gap: 24px;
     }
     .track-hero-top.is-cancelled {
       background: linear-gradient(135deg, #6b1d1d 0%, #8f2d2d 100%);
@@ -91,7 +90,8 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
     }
     .track-hero-btn {
       background: rgba(255, 255, 255, 0.14);
@@ -104,8 +104,19 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
+      white-space: nowrap;
       transition: all 0.2s ease;
+    }
+    .track-spin-icon {
+      display: inline-block;
+    }
+    .track-hero-btn.is-refreshing .track-spin-icon {
+      animation: spinIcon 0.8s linear infinite;
+    }
+    @keyframes spinIcon {
+      to { transform: rotate(360deg); }
     }
     .track-hero-btn:hover {
       background: rgba(255, 255, 255, 0.24);
@@ -391,6 +402,13 @@
     }
 
     @media (max-width: 860px) {
+      .track-hero-top {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .track-hero-actions {
+        flex-wrap: wrap;
+      }
       .track-meta-strip {
         grid-template-columns: 1fr 1fr;
       }
@@ -530,7 +548,7 @@
             <p class="track-eta-sub" id="track-eta-sub">Your freshly roasted Kodagu estate parcel is being prepared.</p>
           </div>
           <div class="track-hero-actions">
-            <button id="tracking-refresh" class="track-hero-btn primary" type="button">↻ Refresh Status</button>
+            <button id="tracking-refresh" class="track-hero-btn primary" type="button" data-no-busy><span class="track-spin-icon" aria-hidden="true">↻</span> Refresh Status</button>
             <button id="track-copy-btn" class="track-hero-btn" type="button">🔗 Copy Link</button>
             <button id="track-share-btn" class="track-hero-btn" type="button">↗ Share</button>
           </div>
