@@ -8,6 +8,142 @@
   <link rel="stylesheet" href="brand/v2-tokens.css">
   <link rel="stylesheet" href="feedback.css">
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    .checkout-page,
+    .checkout-page *,
+    .checkout-page *::before,
+    .checkout-page *::after {
+      box-sizing: border-box;
+    }
+    .failed-main {
+      width: 100%;
+      max-width: 920px;
+      margin: 40px auto 80px;
+      padding: 0 20px;
+    }
+    .failed-banner {
+      background: linear-gradient(135deg, #7a1c1c 0%, #4f1111 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 30px 32px;
+      margin-bottom: 28px;
+      box-shadow: 0 12px 32px rgba(79,17,17,0.2);
+    }
+    .failed-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+      width: 100%;
+    }
+    .failed-grid > .card {
+      min-width: 0;
+      width: 100%;
+      padding: 26px;
+      border-radius: 12px;
+    }
+    .failed-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .failed-details-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+    }
+    .failed-detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+    .failed-detail-label {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .failed-detail-val {
+      text-align: right;
+      max-width: 65%;
+      min-width: 0;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .failed-actions-sub {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+    }
+    .failed-actions-sub > * {
+      min-width: 0;
+      justify-content: center;
+      text-align: center;
+      text-decoration: none;
+    }
+    .failed-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.86rem;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      min-width: 0;
+    }
+    .failed-item-title {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .failed-item-price {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    @media (max-width: 780px) {
+      .failed-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+    }
+    @media (max-width: 540px) {
+      .failed-main {
+        margin: 22px auto 48px;
+        padding: 0 14px;
+      }
+      .failed-banner {
+        padding: 22px 18px;
+        margin-bottom: 18px;
+      }
+      .failed-grid > .card {
+        padding: 20px 16px;
+      }
+      .failed-detail-row {
+        flex-direction: column;
+        gap: 2px;
+        padding-bottom: 6px;
+        border-bottom: 1px dashed rgba(0,0,0,0.06);
+      }
+      .failed-detail-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+      .failed-detail-val {
+        text-align: left !important;
+        max-width: 100% !important;
+      }
+      .failed-actions-sub {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
 </head>
 <body class="checkout-page">
   <div class="bar">Rooted in Kodagu. Crafted for the moments that matter.</div>
@@ -32,11 +168,11 @@
     </div>
   </header>
 
-  <main style="max-width:920px;margin:40px auto 80px;padding:0 20px">
-    <div style="background:linear-gradient(135deg,#7a1c1c 0%,#4f1111 100%);color:#fff;border-radius:14px;padding:30px 32px;margin-bottom:28px;box-shadow:0 12px 32px rgba(79,17,17,0.2)">
+  <main class="failed-main">
+    <div class="failed-banner">
       <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap">
         <div style="width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,0.14);border:1.5px solid rgba(255,255,255,0.45);display:flex;align-items:center;justify-content:center;font-size:1.35rem;flex-shrink:0">!</div>
-        <div style="flex:1;min-width:220px">
+        <div style="flex:1;min-width:min(220px,100%)">
           <h1 id="failed-banner-title" style="font-family:var(--disp);font-size:clamp(1.5rem,3vw,2.1rem);margin:0 0 6px;color:#fff !important">Payment Not Completed</h1>
           <p id="failed-reason-msg" style="margin:0;color:rgba(255,255,255,0.9);font-size:0.95rem;line-height:1.55">
             Your payment was cancelled or could not be processed. No amount has been charged, and your coffee selection is saved.
@@ -45,42 +181,42 @@
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:24px;align-items:start" class="failed-grid">
-      <div class="card" style="padding:26px;border-radius:12px">
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px">
+    <div class="failed-grid">
+      <div class="card">
+        <div class="failed-card-head">
           <h2 style="font-family:var(--disp);font-size:1.2rem;margin:0;color:var(--ink)">Order Details</h2>
           <span id="failed-order-ref" style="font-family:monospace;font-size:0.85rem;font-weight:700;background:var(--alt);padding:4px 10px;border-radius:4px;color:var(--ink)">#PLF-ORDER</span>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:10px;font-size:0.88rem;margin-bottom:20px">
-          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--muted)">Status:</span><strong style="color:#b91c1c">Payment Cancelled / Failed</strong></div>
-          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--muted)">Customer:</span><strong id="failed-cust-name">-</strong></div>
-          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--muted)">Email:</span><span id="failed-cust-email">-</span></div>
-          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--muted)">Delivery Address:</span><span id="failed-cust-addr" style="text-align:right;max-width:62%">-</span></div>
+        <div class="failed-details-list">
+          <div class="failed-detail-row"><span class="failed-detail-label">Status:</span><strong class="failed-detail-val" style="color:#b91c1c">Payment Cancelled / Failed</strong></div>
+          <div class="failed-detail-row"><span class="failed-detail-label">Customer:</span><strong id="failed-cust-name" class="failed-detail-val">-</strong></div>
+          <div class="failed-detail-row"><span class="failed-detail-label">Email:</span><span id="failed-cust-email" class="failed-detail-val">-</span></div>
+          <div class="failed-detail-row"><span class="failed-detail-label">Delivery Address:</span><span id="failed-cust-addr" class="failed-detail-val">-</span></div>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:10px">
           <button type="button" id="retry-payment-btn" class="checkout-pay-btn">
             Retry Payment Now →
           </button>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-            <button type="button" id="reorder-btn" class="btn s" style="justify-content:center;white-space:nowrap">Re-order / Edit</button>
-            <a href="shop.html" class="btn s" style="justify-content:center;text-decoration:none;white-space:nowrap">Browse Coffees</a>
+          <div class="failed-actions-sub">
+            <button type="button" id="reorder-btn" class="btn s">Re-order / Edit</button>
+            <a href="shop.html" class="btn s">Browse Coffees</a>
           </div>
           <p id="retry-status-msg" role="status" style="font-size:0.85rem;color:var(--accent);text-align:center;margin:6px 0 0;min-height:18px"></p>
         </div>
       </div>
 
-      <div class="card" style="padding:26px;border-radius:12px">
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px">
+      <div class="card">
+        <div class="failed-card-head">
           <h2 style="font-family:var(--disp);font-size:1.2rem;margin:0;color:var(--ink)">Selected Coffees</h2>
           <span id="failed-item-count" style="font-size:0.82rem;color:var(--muted)">0 items</span>
         </div>
         <div id="failed-items-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px"></div>
         <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px;font-size:0.88rem">
-          <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Subtotal:</span><strong id="failed-subtotal">₹0.00</strong></div>
-          <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Delivery:</span><span id="failed-shipping">₹0.00</span></div>
-          <div style="display:flex;justify-content:space-between;font-size:1.08rem;padding-top:8px;border-top:1px dashed var(--line)">
+          <div style="display:flex;justify-content:space-between;gap:10px"><span style="color:var(--muted)">Subtotal:</span><strong id="failed-subtotal">₹0.00</strong></div>
+          <div style="display:flex;justify-content:space-between;gap:10px"><span style="color:var(--muted)">Delivery:</span><span id="failed-shipping">₹0.00</span></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;font-size:1.08rem;padding-top:8px;border-top:1px dashed var(--line)">
             <strong style="color:var(--ink)">Total Payable:</strong>
             <strong id="failed-total" style="color:var(--accent);font-family:var(--disp)">₹0.00</strong>
           </div>
@@ -88,10 +224,6 @@
       </div>
     </div>
   </main>
-
-  <style>
-    @media (max-width: 780px) { .failed-grid { grid-template-columns: 1fr !important; } }
-  </style>
 
   <script src="feedback.js"></script>
   <script src="order-flow.js"></script>
@@ -130,8 +262,8 @@
         list.replaceChildren();
         for (const it of items) {
           const row = document.createElement('div');
-          row.style.cssText = 'display:flex;justify-content:space-between;gap:10px;font-size:0.86rem;padding-bottom:8px;border-bottom:1px solid rgba(0,0,0,0.05)';
-          row.innerHTML = `<span><strong></strong> <small style="color:var(--muted)"></small></span><strong>${inr((it.price || 0) * (it.qty || 1))}</strong>`;
+          row.className = 'failed-item-row';
+          row.innerHTML = `<span class="failed-item-title"><strong></strong> <small style="color:var(--muted)"></small></span><strong class="failed-item-price">${inr((it.price || 0) * (it.qty || 1))}</strong>`;
           row.querySelector('strong').textContent = it.name;
           row.querySelector('small').textContent = '(' + (it.pack || '') + ' × ' + it.qty + ')';
           list.append(row);
