@@ -7,6 +7,7 @@
   <meta name="description" content="Discover how Pulpoffe crafts instant coffee through freeze-drying, spray-drying, and agglomeration, traced from estate to cup.">
   <link rel="icon" href="assets/pulpoffe-mark-light.svg">
   <link rel="stylesheet" href="brand/v2-tokens.css">
+  <link rel="stylesheet" href="craft-slider.css">
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <link rel="stylesheet" href="feedback.css">
 </head>
@@ -67,26 +68,47 @@
   </header>
 
   <main id="main-content">
-    <!-- CRAFT HERO -->
-    <div style="background:var(--alt);padding:60px 0 40px;border-bottom:1px solid var(--line)">
+    <!-- EDGE-STYLE COFFEE PLANTATION SPOTLIGHT SLIDER (ABOVE THE LINE) -->
+    <section class="craft-slider-band" aria-label="Featured Kodagu plantation stories">
       <div class="w">
-        <span class="eye">The craft · Processing &amp; Science</span>
-        <h1 style="font-size:clamp(2.4rem, 4.5vw, 3.6rem);margin:8px 0 16px;line-height:1.15">
-          Instant coffee,<br><em>three ways.</em>
-        </h1>
-        <p style="max-width:65ch;font-size:1.12rem;color:var(--muted);margin:0 0 20px;line-height:1.65">
-          Same estate beans, different drying methods. Choose the formulation that suits your cup.
-        </p>
-      </div>
-    </div>
+        <div id="craft-edge-carousel" class="edge-carousel" role="region" aria-roledescription="carousel" aria-label="Plantation spotlight slides">
+          <div class="edge-top-badge">
+            <span id="edge-slide-counter">1 / 5</span>
+            <span>·</span>
+            <span>Click to read story ↗</span>
+          </div>
 
-    <!-- 3 DRYING METHODS -->
-    <section class="alt" id="craft" style="background:#FAF8F5;padding:64px 0">
+          <div id="edge-slides-track" class="edge-slides-track">
+            <!-- Slides populated dynamically from craft-slides.js -->
+          </div>
+
+          <button type="button" id="edge-prev-btn" class="edge-nav-btn edge-nav-prev" aria-label="Previous plantation slide">
+            ‹
+          </button>
+          <button type="button" id="edge-next-btn" class="edge-nav-btn edge-nav-next" aria-label="Next plantation slide">
+            ›
+          </button>
+
+          <div id="edge-dots" class="edge-dots" role="tablist" aria-label="Slide selector"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CRAFT OVERVIEW & 3 DRYING METHODS (MOVED BELOW THE LINE WITH REDUCED TEXT SIZE) -->
+    <section class="alt" id="craft" style="background:#FAF8F5;padding:48px 0 64px">
       <div class="w">
-        <div class="hd" style="margin-bottom:40px">
+        <div class="craft-moved-intro">
+          <span class="eye">The craft · Processing &amp; Science</span>
+          <h1 class="craft-intro-heading">Instant coffee, <em>three ways.</em></h1>
+          <p class="craft-intro-sub">
+            Same estate beans, different drying methods. Choose the formulation that suits your cup.
+          </p>
+        </div>
+
+        <div class="hd craft-sub-hd">
           <span class="eye">Artisanal Formats</span>
-          <h2>Drying Without Sacrificing Terroir</h2>
-          <p>Instant coffee has historically traded nuance for speed. We engineered our extraction to reverse that compromise.</p>
+          <h2 class="craft-sub-heading">Drying Without Sacrificing Terroir</h2>
+          <p class="craft-sub-copy">Instant coffee has historically traded nuance for speed. We engineered our extraction to reverse that compromise.</p>
         </div>
         <div class="g3" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:28px">
           <div class="card" style="padding:32px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(61,43,31,0.05);transition:transform 0.3s ease">
@@ -218,6 +240,101 @@
   </dialog>
 
   <div class="basket-toast" role="status" aria-live="polite"></div>
+  <script src="craft-slides.js"></script>
+  <script>
+    (() => {
+      const slides = window.PULPOFFE_CRAFT_SLIDES || [];
+      const track = document.getElementById('edge-slides-track');
+      const dotsWrap = document.getElementById('edge-dots');
+      const counterEl = document.getElementById('edge-slide-counter');
+      const carousel = document.getElementById('craft-edge-carousel');
+      const prevBtn = document.getElementById('edge-prev-btn');
+      const nextBtn = document.getElementById('edge-next-btn');
+
+      if (!slides.length || !track || !dotsWrap) return;
+
+      let activeIdx = 0;
+      let autoTimer = null;
+
+      track.innerHTML = slides.map((s, idx) => `
+        <a class="edge-slide ${idx === 0 ? 'active' : ''}" href="craft-story.html?id=${encodeURIComponent(s.id)}" aria-label="${s.title}">
+          <img class="edge-slide-img" src="${s.image}" alt="${s.imageAlt || s.title}">
+          <div class="edge-slide-scrim"></div>
+          <div class="edge-slide-content">
+            <div class="edge-source-row">
+              <span class="edge-source-pill">
+                <span class="edge-source-dot">P</span>
+                <span>${s.source}</span>
+              </span>
+              <span class="edge-follow-pill">+ Read story</span>
+            </div>
+            <h2 class="edge-slide-title">${s.title}</h2>
+            <p class="edge-slide-sub">${s.subtitle}</p>
+            <div class="edge-meta-bar">
+              <span>${s.tag}</span>
+              <span>·</span>
+              <span>${s.readTime}</span>
+            </div>
+          </div>
+        </a>
+      `).join('');
+
+      dotsWrap.innerHTML = slides.map((s, idx) => `
+        <button type="button" class="edge-dot ${idx === 0 ? 'active' : ''}" data-idx="${idx}" aria-label="Go to slide ${idx + 1}: ${s.title}"></button>
+      `).join('');
+
+      const slideEls = Array.from(track.querySelectorAll('.edge-slide'));
+      const dotEls = Array.from(dotsWrap.querySelectorAll('.edge-dot'));
+
+      function showSlide(nextIndex) {
+        activeIdx = (nextIndex + slides.length) % slides.length;
+        slideEls.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+        dotEls.forEach((dot, i) => dot.classList.toggle('active', i === activeIdx));
+        if (counterEl) counterEl.textContent = `${activeIdx + 1} / ${slides.length}`;
+      }
+
+      function restartTimer() {
+        clearInterval(autoTimer);
+        autoTimer = setInterval(() => showSlide(activeIdx + 1), 5000);
+      }
+
+      if (prevBtn) {
+        prevBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          showSlide(activeIdx - 1);
+          restartTimer();
+        });
+      }
+
+      if (nextBtn) {
+        nextBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          showSlide(activeIdx + 1);
+          restartTimer();
+        });
+      }
+
+      dotEls.forEach((dot) => {
+        dot.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const idx = Number(dot.dataset.idx || 0);
+          showSlide(idx);
+          restartTimer();
+        });
+      });
+
+      if (carousel) {
+        carousel.addEventListener('mouseenter', () => clearInterval(autoTimer));
+        carousel.addEventListener('mouseleave', restartTimer);
+      }
+
+      showSlide(0);
+      restartTimer();
+    })();
+  </script>
   <script src="feedback.js"></script>
   <script src="shop.js"></script>
   <script src="portal.js"></script>
