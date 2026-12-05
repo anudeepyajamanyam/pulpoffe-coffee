@@ -974,6 +974,7 @@ $('#online-checkout-form')?.addEventListener('submit', async e => {
 
   const subtotal = items.reduce((acc, i) => acc + (i.price * i.qty), 0);
   const shipping = subtotal >= 1000 ? 0 : 60;
+  const tax = Math.round((subtotal * 5 / 105) * 100) / 100;
   const grandTotal = subtotal + shipping;
 
   const orderPayload = {
@@ -985,6 +986,7 @@ $('#online-checkout-form')?.addEventListener('submit', async e => {
     shippingAddress: `${$('#chk-address').value.trim()}, ${$('#chk-city').value.trim()}, ${$('#chk-state').value.trim()} - ${pinVal}`,
     items,
     subtotal,
+    tax,
     shipping,
     grandTotal
   };
@@ -1040,16 +1042,18 @@ $('#online-checkout-form')?.addEventListener('submit', async e => {
           feedback.textContent = 'Payment verified! Packing your Kodagu coffee…';
         }
 
-                const fullOrder = {
+        const fullOrder = {
           orderId,
           paymentId: response.razorpay_payment_id || 'pay_test_' + Date.now().toString(36),
           date: new Date().toISOString(),
           customer: orderPayload.customer,
-          address: orderPayload.address,
+          address: orderPayload.shippingAddress,
+          shippingAddress: orderPayload.shippingAddress,
           items: orderPayload.items,
           subtotal: orderPayload.subtotal,
           tax: orderPayload.tax,
-          total: orderPayload.total
+          shipping: orderPayload.shipping,
+          total: orderPayload.grandTotal
         };
 
         try {

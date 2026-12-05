@@ -292,8 +292,8 @@ function orderCard(order) {
   const top = node('div', 'request-top');
   const heading = node('div');
   heading.append(
-    node('p', 'eyebrow', 'ONLINE ORDER · ' + (order.id || 'PLF-ORD')),
-    node('h3', '', '₹' + (order.total || 0).toFixed(2))
+    node('p', 'eyebrow', 'ONLINE ORDER · ' + (order.orderId || order.id || 'PLF-ORD')),
+    node('h3', '', '₹' + Number(order.total || 0).toFixed(2))
   );
   const status = node('span', 'request-status', 'Dispatched from Kodagu');
   status.style.background = '#263720';
@@ -302,10 +302,11 @@ function orderCard(order) {
   card.append(top);
 
   const itemsText = (order.items || []).map(i => `${i.qty} × ${i.name}`).join(' · ');
+  const addrText = order.shippingAddress || (typeof order.address === 'string' ? order.address : [order.address?.street, order.address?.city, order.address?.state, order.address?.pincode].filter(Boolean).join(', '));
   card.append(
     node('p', 'request-person', itemsText || 'Pulpoffe artisanal coffee selection'),
-    node('p', 'request-contact', 'Destination: ' + (order.shippingAddress || 'India')),
-    node('p', 'request-meta', date(order.createdAt || Date.now()) + ' · Payment Ref: ' + (order.ref || 'DEMO_PAID'))
+    node('p', 'request-contact', 'Destination: ' + (addrText || 'India')),
+    node('p', 'request-meta', date(order.createdAt || order.date || Date.now()) + ' · Payment Ref: ' + (order.paymentId || order.ref || 'DEMO_PAID'))
   );
   return card;
 }

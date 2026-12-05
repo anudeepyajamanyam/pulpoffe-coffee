@@ -294,8 +294,10 @@
             date: new Date().toISOString(),
             customer,
             address: shippingAddress,
+            shippingAddress,
             items,
             subtotal,
+            tax: Math.round((subtotal * 5 / 105) * 100) / 100,
             shipping,
             total: grandTotal
           };

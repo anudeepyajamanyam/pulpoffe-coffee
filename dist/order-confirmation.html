@@ -374,7 +374,7 @@
             </div>
             <div class="total-row">
               <span>Delivery Charges:</span>
-              <span style="color:#053502;font-weight:600">FREE</span>
+              <span id="order-shipping-display" style="color:#053502;font-weight:600">FREE</span>
             </div>
             <div class="total-row grand">
               <span>Total Paid:</span>
@@ -467,7 +467,8 @@
           ],
           subtotal: 820,
           tax: 39.05,
-          total: 820
+          shipping: 60,
+          total: 880
         };
       }
 
@@ -485,14 +486,19 @@
         document.getElementById('order-email-display').textContent = order.customer.email || '-';
       }
 
-      if (order.address) {
-        const addrParts = [
-          order.address.street,
-          order.address.city,
-          order.address.state,
-          order.address.pincode
-        ].filter(Boolean);
-        document.getElementById('order-addr-display').textContent = addrParts.join(', ') || '-';
+      const addrSource = order.shippingAddress || order.address;
+      if (addrSource) {
+        if (typeof addrSource === 'string') {
+          document.getElementById('order-addr-display').textContent = addrSource.trim() || '-';
+        } else {
+          const addrParts = [
+            addrSource.street,
+            addrSource.city,
+            addrSource.state,
+            addrSource.pincode
+          ].filter(Boolean);
+          document.getElementById('order-addr-display').textContent = addrParts.join(', ') || '-';
+        }
       }
 
       // Items
@@ -508,16 +514,17 @@
           const lineTotal = (item.price || 0) * (item.qty || 1);
 
           // Get product image name from id
+          const itemId = String(item.id || '');
           let imgFile = 'gold-choco-orange.webp';
-          if (item.id.includes('silver')) imgFile = 'silver-agglo-pure.webp';
-          else if (item.id.includes('diamond')) imgFile = 'diamond-freeze_dried.webp';
-          else if (item.id.includes('almond')) imgFile = 'gold-almond.webp';
-          else if (item.id.includes('berry')) imgFile = 'gold-berry.webp';
-          else if (item.id.includes('caramel')) imgFile = 'gold-caramel.webp';
-          else if (item.id.includes('cardamom')) imgFile = 'gold-cardamom.webp';
-          else if (item.id.includes('hazelnut')) imgFile = 'gold-hazelnut.webp';
-          else if (item.id.includes('mint')) imgFile = 'gold-mint.webp';
-          else if (item.id.includes('vanilla')) imgFile = 'gold-vanilla.webp';
+          if (itemId.includes('silver')) imgFile = 'silver-agglo-pure.webp';
+          else if (itemId.includes('diamond')) imgFile = 'diamond-freeze_dried.webp';
+          else if (itemId.includes('almond')) imgFile = 'gold-almond.webp';
+          else if (itemId.includes('berry')) imgFile = 'gold-berry.webp';
+          else if (itemId.includes('caramel')) imgFile = 'gold-caramel.webp';
+          else if (itemId.includes('cardamom')) imgFile = 'gold-cardamom.webp';
+          else if (itemId.includes('hazelnut')) imgFile = 'gold-hazelnut.webp';
+          else if (itemId.includes('mint')) imgFile = 'gold-mint.webp';
+          else if (itemId.includes('vanilla')) imgFile = 'gold-vanilla.webp';
 
           row.innerHTML = `
             <img class="item-img" src="media/products/${imgFile}" alt="${item.name}">
@@ -531,10 +538,47 @@
         });
       }
 
+      const computedSubtotal = (order.subtotal !== undefined && order.subtotal !== null)
+        ? Number(order.subtotal)
+        : (Array.isArray(order.items) && order.items.length
+            ? order.items.reduce((acc, i) => acc + ((i.price || 0) * (i.qty || 1)), 0)
+            : Number(order.total || 0));
+
+      let shippingAmt;
+      if (order.shipping !== undefined && order.shipping !== null) {
+        shippingAmt = Number(order.shipping);
+      } else if (order.total !== undefined && order.total !== null && Number(order.total) >= computedSubtotal) {
+        shippingAmt = Number(order.total) - computedSubtotal;
+      } else {
+        shippingAmt = computedSubtotal > 0 && computedSubtotal < 1000 ? 60 : 0;
+      }
+
+      const grandTotal = (order.total !== undefined && order.total !== null)
+        ? Number(order.total)
+        : (computedSubtotal + shippingAmt);
+
+      const includedTax = (order.tax !== undefined && order.tax !== null && Number(order.tax) > 0)
+        ? Number(order.tax)
+        : Math.round((computedSubtotal * 5 / 105) * 100) / 100;
+
       document.getElementById('order-item-count').textContent = totalQty + (totalQty === 1 ? ' item' : ' items');
-      document.getElementById('order-subtotal-display').textContent = '₹' + (order.subtotal || order.total || 0).toLocaleString('en-IN');
-      document.getElementById('order-tax-display').textContent = '₹' + (order.tax || 0).toLocaleString('en-IN');
-      document.getElementById('order-total-display').textContent = '₹' + (order.total || 0).toLocaleString('en-IN');
+      document.getElementById('order-subtotal-display').textContent = '₹' + computedSubtotal.toLocaleString('en-IN');
+      document.getElementById('order-tax-display').textContent = '₹' + includedTax.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
+      const shippingEl = document.getElementById('order-shipping-display');
+      if (shippingEl) {
+        if (shippingAmt === 0) {
+          shippingEl.textContent = 'FREE';
+          shippingEl.style.color = '#053502';
+          shippingEl.style.fontWeight = '600';
+        } else {
+          shippingEl.textContent = '₹' + shippingAmt.toLocaleString('en-IN');
+          shippingEl.style.color = 'var(--ink)';
+          shippingEl.style.fontWeight = '600';
+        }
+      }
+
+      document.getElementById('order-total-display').textContent = '₹' + grandTotal.toLocaleString('en-IN');
     })();
   </script>
 <script src="feedback.js"></script>
