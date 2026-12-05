@@ -94,24 +94,146 @@
           </div>
           
           <!-- Mode Tabs -->
-          <div style="display:inline-flex;gap:6px;background:var(--alt);padding:4px;border-radius:6px" role="group" aria-label="Admin views">
+          <div style="display:inline-flex;gap:6px;background:var(--alt);padding:4px;border-radius:6px;flex-wrap:wrap" role="group" aria-label="Admin views">
             <button type="button" class="active admin-tab-btn" data-admin-tab="orders" style="padding:8px 16px;border:none;border-radius:4px;font-size:0.88rem;font-weight:600;cursor:pointer;background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,0.06)">
               Customer Orders
             </button>
             <button type="button" class="admin-tab-btn" data-admin-tab="inbox" style="padding:8px 16px;border:none;border-radius:4px;font-size:0.88rem;font-weight:500;cursor:pointer;background:transparent;color:var(--muted)">
               B2B Enquiries
             </button>
+            <button type="button" class="admin-tab-btn" data-admin-tab="products" style="padding:8px 16px;border:none;border-radius:4px;font-size:0.88rem;font-weight:500;cursor:pointer;background:transparent;color:var(--muted)">
+              Products
+            </button>
+            <button type="button" class="admin-tab-btn" data-admin-tab="settings" style="padding:8px 16px;border:none;border-radius:4px;font-size:0.88rem;font-weight:500;cursor:pointer;background:transparent;color:var(--muted)">
+              Site &amp; Contact Settings
+            </button>
           </div>
         </div>
       </div>
 
-      <!-- Live Items Grid -->
-      <div class="card" style="padding:28px 32px;border-radius:12px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:14px">
+      <!-- Orders / Enquiries / Products Grid -->
+      <div id="admin-inbox" class="card" style="padding:28px 32px;border-radius:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:14px;flex-wrap:wrap;gap:12px">
           <h2 id="admin-section-heading" style="font-family:var(--disp);font-size:1.35rem;margin:0;color:var(--ink)">Customer Orders &amp; Receipts</h2>
-          <span id="admin-item-count" style="font-size:0.85rem;color:var(--muted)"></span>
+          <div style="display:flex;align-items:center;gap:12px">
+            <button type="button" id="admin-add-product-btn" class="btn p" style="min-height:36px;padding:0 14px;font-size:0.84rem" hidden>+ Add Coffee</button>
+            <span id="admin-item-count" style="font-size:0.85rem;color:var(--muted)"></span>
+          </div>
         </div>
+
+        <!-- Inline Add / Edit Product Form -->
+        <form id="admin-product-form" hidden style="background:var(--alt);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:22px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+            <strong id="admin-product-form-title" style="font-family:var(--disp);font-size:1.05rem;color:var(--ink)">Add New Coffee</strong>
+            <button type="button" id="admin-product-cancel" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.85rem;text-decoration:underline">Cancel</button>
+          </div>
+          <input type="hidden" id="prod-edit-id" value="">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="checkout-form-group">
+              <label for="prod-name">Product Name *</label>
+              <input type="text" id="prod-name" required placeholder="e.g. Choco Orange">
+            </div>
+            <div class="checkout-form-group">
+              <label for="prod-group">Collection *</label>
+              <select id="prod-group" required>
+                <option value="gold">Gold (Flavoured)</option>
+                <option value="silver">Silver (Filter &amp; Pure)</option>
+                <option value="diamond">Diamond (Single-Estate)</option>
+              </select>
+            </div>
+            <div class="checkout-form-group">
+              <label for="prod-pack">Pack Label *</label>
+              <input type="text" id="prod-pack" required placeholder="100g pouch" value="100g pouch">
+            </div>
+            <div class="checkout-form-group">
+              <label for="prod-price">100g Price (INR) *</label>
+              <input type="number" id="prod-price" required min="1" step="0.01" placeholder="246">
+            </div>
+            <div class="checkout-form-group" style="grid-column:1/-1">
+              <label for="prod-note">Tasting Note / Description *</label>
+              <input type="text" id="prod-note" required placeholder="Dark cocoa with vibrant zesty orange">
+            </div>
+            <div class="checkout-form-group" style="grid-column:1/-1">
+              <label for="prod-image">Image Path (optional)</label>
+              <input type="text" id="prod-image" placeholder="media/products/gold-choco-orange.webp">
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:14px">
+            <button type="submit" id="prod-save-btn" class="btn p" style="min-height:38px;padding:0 18px;font-size:0.88rem">Save Product</button>
+            <span id="prod-form-status" role="status" style="font-size:0.85rem;color:var(--accent)"></span>
+          </div>
+        </form>
+
         <div id="admin-inbox-list" style="display:grid;grid-template-columns:1fr 1fr;gap:20px"></div>
+      </div>
+
+      <!-- Site & Contact Settings Panel -->
+      <div id="admin-settings" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start" class="admin-settings-grid">
+        <div class="card" style="padding:26px 28px;border-radius:12px">
+          <h2 style="font-family:var(--disp);font-size:1.25rem;margin:0 0 6px;color:var(--ink)">Business Contact Settings</h2>
+          <p style="font-size:0.82rem;color:var(--muted);margin:0 0 18px">Published contact details appear on the Contact &amp; B2B page.</p>
+          <form id="contact-settings-form" style="display:flex;flex-direction:column;gap:12px">
+            <div class="checkout-form-group">
+              <label for="set-email">Business Email</label>
+              <input type="email" id="set-email" name="email" placeholder="hello@pulpoffe.com">
+            </div>
+            <div class="checkout-form-group">
+              <label for="set-phone">Business Phone / WhatsApp</label>
+              <input type="text" id="set-phone" name="phone" placeholder="+91 98765 43210">
+            </div>
+            <div class="checkout-form-group">
+              <label for="set-address">Estate / Office Address</label>
+              <input type="text" id="set-address" name="address" placeholder="Kodagu, Karnataka, India">
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.85rem;color:var(--ink);cursor:pointer;margin-top:4px">
+              <input type="checkbox" name="published" style="width:16px;height:16px;accent-color:var(--honey)">
+              <span>Publish these contact details on the storefront</span>
+            </label>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
+              <button type="submit" class="btn p" style="min-height:38px;padding:0 18px;font-size:0.88rem">Save Contact Settings</button>
+              <span id="settings-status" role="status" style="font-size:0.84rem;color:var(--accent)"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="card" style="padding:26px 28px;border-radius:12px">
+          <h2 style="font-family:var(--disp);font-size:1.25rem;margin:0 0 6px;color:var(--ink)">Storefront Content &amp; Socials</h2>
+          <p style="font-size:0.82rem;color:var(--muted);margin:0 0 18px">Updates the homepage hero copy and footer social links live.</p>
+          <form id="site-content-form" style="display:flex;flex-direction:column;gap:12px">
+            <div class="checkout-form-group">
+              <label for="sc-headline">Homepage Headline *</label>
+              <textarea id="sc-headline" name="headline" rows="2" required style="width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:0.88rem"></textarea>
+            </div>
+            <div class="checkout-form-group">
+              <label for="sc-intro">Homepage Subtitle *</label>
+              <input type="text" id="sc-intro" name="intro" required>
+            </div>
+            <div class="checkout-form-group">
+              <label for="sc-story-title">Story Heading *</label>
+              <input type="text" id="sc-story-title" name="storyTitle" required>
+            </div>
+            <div class="checkout-form-group">
+              <label for="sc-story">Story Summary *</label>
+              <input type="text" id="sc-story" name="story" required>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div class="checkout-form-group">
+                <label for="sc-ig">Instagram URL</label>
+                <input type="url" id="sc-ig" name="instagram" placeholder="https://instagram.com/...">
+              </div>
+              <div class="checkout-form-group">
+                <label for="sc-li">LinkedIn URL</label>
+                <input type="url" id="sc-li" name="linkedin" placeholder="https://linkedin.com/...">
+              </div>
+            </div>
+            <input type="hidden" name="facebook" value="">
+            <input type="hidden" name="youtube" value="">
+            <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
+              <button type="submit" class="btn p" style="min-height:38px;padding:0 18px;font-size:0.88rem">Save Storefront Content</button>
+              <span id="site-content-status" role="status" style="font-size:0.84rem;color:var(--accent)"></span>
+            </div>
+          </form>
+        </div>
       </div>
     </section>
   </main>

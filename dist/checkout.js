@@ -291,6 +291,38 @@
       const orderId = orderRes.orderId;
       const rzpOrderId = orderRes.rzpOrderId;
 
+      let paymentHandled = false;
+      let paymentFailedReason = '';
+
+      async function handleFailedOrCancelled(reasonText) {
+        if (paymentHandled) return;
+        paymentHandled = true;
+        try {
+          await fetch('/api/orders/fail', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId, razorpay_order_id: rzpOrderId, reason: reasonText })
+          });
+        } catch {}
+        try {
+          localStorage.setItem('pulpoffe_failed_order', JSON.stringify({
+            orderId,
+            rzpOrderId,
+            reason: reasonText,
+            date: new Date().toISOString(),
+            customer,
+            address: shippingAddress,
+            shippingAddress,
+            items,
+            subtotal,
+            shipping,
+            total: grandTotal
+          }));
+          sessionStorage.removeItem('pulpoffe_checkout_idem_key');
+        } catch {}
+        window.location.href = 'order-failed.html?orderId=' + encodeURIComponent(orderId) + '&reason=' + encodeURIComponent(reasonText);
+      }
+
       const options = {
         key: orderRes.key,
         amount: orderRes.amount || Math.round(grandTotal * 100),
@@ -306,6 +338,7 @@
         },
         theme: { color: '#c9a56b' },
         handler: async function (response) {
+          paymentHandled = true;
           if (statusMsg) {
             statusMsg.style.color = 'var(--accent)';
             statusMsg.textContent = 'Verifying payment signature with Pulpoffe…';
@@ -373,11 +406,12 @@
         },
         modal: {
           ondismiss: function () {
-            if (payBtn) payBtn.disabled = false;
+            if (paymentHandled) return;
             if (statusMsg) {
-              statusMsg.style.color = 'var(--accent)';
-              statusMsg.textContent = 'Payment cancelled. Your details are saved.';
+              statusMsg.style.color = '#c0392b';
+              statusMsg.textContent = paymentFailedReason || 'Payment cancelled. Redirecting to order summary…';
             }
+            handleFailedOrCancelled(paymentFailedReason || 'Payment cancelled by customer');
           }
         }
       };
@@ -397,11 +431,8 @@
       } else {
         const rzp = new window.Razorpay(options);
         rzp.on('payment.failed', function (resp) {
-          if (statusMsg) {
-            statusMsg.style.color = '#c0392b';
-            statusMsg.textContent = resp?.error?.description || 'Payment failed. Please try another method.';
-          }
-          if (payBtn) payBtn.disabled = false;
+          paymentFailedReason = resp?.error?.description || 'Payment failed at gateway';
+          handleFailedOrCancelled(paymentFailedReason);
         });
         rzp.open();
       }

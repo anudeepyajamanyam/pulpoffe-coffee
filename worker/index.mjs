@@ -118,7 +118,7 @@ function validateEnquiry(value) {
   return { item };
 }
 
-const groups = ['instant','flavoured','fermented','roasted'];
+const groups = ['gold','silver','diamond','instant','flavoured','fermented','roasted'];
 const siteDefaults = {
   headline:'Rooted in earth.\nCrafted for\nyour cup.',
   intro:'Good coffee begins long before the first sip. Discover a world of flavour, from our roots to your ritual.',
@@ -167,9 +167,11 @@ async function management(request, env, path, user) {
       return json({error:'Check the product name, collection, pack and INR price.'},400);
     let image=value.image;
     if(image===undefined && id){image=(await db.prepare('SELECT image FROM products WHERE id=?').bind(id).first())?.image||'';}
-    image=image||'';
-    if(typeof image!=='string'||image.length>160000||(image&&!/^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(image))) return json({error:'Choose a JPEG or WebP product image.'},400);
-    if(image){const bytes=atob(image.split(',')[1]);if(!(bytes.startsWith('\xff\xd8\xff')||(bytes.startsWith('RIFF')&&bytes.slice(8,12)==='WEBP')))return json({error:'Invalid image file.'},400);}
+    image=typeof image==='string'?image.trim():'';
+    const isMediaPath = /^media\/[a-zA-Z0-9_./-]+\.(webp|jpg|jpeg|png|svg)$/.test(image);
+    const isDataUri = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(image);
+    if(image && !isMediaPath && !isDataUri) return json({error:'Choose a valid media/... path or JPEG/WebP image.'},400);
+    if(isDataUri){if(image.length>160000) return json({error:'Image file is too large.'},400); const bytes=atob(image.split(',')[1]);if(!(bytes.startsWith('\xff\xd8\xff')||(bytes.startsWith('RIFF')&&bytes.slice(8,12)==='WEBP')))return json({error:'Invalid image file.'},400);}
     const fields=[group,name.trim(),note.trim(),pack.trim(),price,image];
     if (id) {
       const result=await db.prepare('UPDATE products SET category=?,name=?,note=?,pack=?,price=?,image=? WHERE id=?').bind(...fields,id).run();
@@ -357,16 +359,22 @@ async function resolveServerOrderItems(db, rawItems) {
     let unitPriceInr = 0;
 
     const catEntry = CATALOG_PRICES[baseId];
-    if (catEntry) {
+    let dbProd = null;
+    if (db?.prepare) {
+      dbProd = await db.prepare('SELECT id, name, price FROM products WHERE id = ?').bind(baseId).first();
+    }
+    if (dbProd && Number.isFinite(Number(dbProd.price)) && Number(dbProd.price) > 0) {
+      const basePrice = Number(dbProd.price);
+      if (catEntry && catEntry.prices['100g'] === basePrice && catEntry.prices[packSize]) {
+        unitPriceInr = catEntry.prices[packSize];
+      } else {
+        const mult = { '100g': 1, '200g': 2, '250g': 2.5, '500g': 5 }[packSize] || 1;
+        unitPriceInr = Math.round(basePrice * mult);
+      }
+      productName = `${dbProd.name} (${packSize})`;
+    } else if (catEntry) {
       productName = `${catEntry.name} (${packSize})`;
       unitPriceInr = catEntry.prices[packSize] || catEntry.prices['100g'];
-    } else if (db?.prepare) {
-      const dbProd = await db.prepare('SELECT id, name, price FROM products WHERE id = ?').bind(baseId).first();
-      if (dbProd && Number.isFinite(Number(dbProd.price)) && Number(dbProd.price) > 0) {
-        const mult = { '100g': 1, '200g': 2, '250g': 2.5, '500g': 5 }[packSize] || 1;
-        productName = `${dbProd.name} (${packSize})`;
-        unitPriceInr = Math.round(Number(dbProd.price) * mult);
-      }
     }
     if (!unitPriceInr || unitPriceInr <= 0) {
       return { error: `Unknown product in basket: ${rawId}` };
@@ -774,6 +782,102 @@ async function api(request, env, path) {
 
     const updated = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderRow.id).first();
     return json({ verified: true, order: formatOrder(updated) });
+  }
+
+  // ── Orders: Mark Failed / Cancelled (Never downgrades a paid order) ──
+  if (path === '/api/orders/fail' && request.method === 'POST') {
+    if (!sameOrigin(request)) return json({ error: 'This request could not be verified.' }, 403);
+    if (!env.DB?.prepare) return json({ error: 'Order service unavailable.' }, 503);
+    const payload = await readBody(request);
+    if (payload.error) return payload.error;
+    const { orderId, razorpay_order_id, reason } = payload.value || {};
+    if (!orderId && !razorpay_order_id) return json({ error: 'Missing order reference.' }, 400);
+
+    let orderRow = razorpay_order_id
+      ? await env.DB.prepare('SELECT * FROM orders WHERE rzp_order_id = ?').bind(razorpay_order_id).first()
+      : null;
+    if (!orderRow && orderId) {
+      orderRow = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first();
+    }
+    if (!orderRow) return json({ error: 'Order not found.' }, 404);
+    if (orderRow.status === 'paid') {
+      return json({ order: formatOrder(orderRow), alreadyPaid: true });
+    }
+
+    const now = new Date().toISOString();
+    const cleanReason = typeof reason === 'string' && reason.trim() ? reason.trim().slice(0, 300) : 'Payment cancelled or not completed';
+    await env.DB.prepare(
+      `UPDATE orders SET status = 'failed', failure_reason = ?, updated_at = ? WHERE id = ? AND status != 'paid'`
+    ).bind(cleanReason, now, orderRow.id).run();
+
+    await logPaymentEvent(env.DB, {
+      orderId: orderRow.id,
+      rzpOrderId: orderRow.rzp_order_id,
+      eventType: cleanReason.toLowerCase().includes('cancel') ? 'checkout.cancelled' : 'checkout.failed',
+      source: 'callback',
+      payload: { orderId: orderRow.id, reason: cleanReason }
+    });
+
+    const updated = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderRow.id).first();
+    return json({ order: formatOrder(updated) });
+  }
+
+  // ── Orders: Retry Payment on an Existing Unpaid / Failed Order ──
+  if (path === '/api/orders/retry' && request.method === 'POST') {
+    if (!sameOrigin(request)) return json({ error: 'This request could not be verified.' }, 403);
+    if (!env.DB?.prepare) return json({ error: 'Order service unavailable.' }, 503);
+    const payload = await readBody(request);
+    if (payload.error) return payload.error;
+    const { orderId } = payload.value || {};
+    if (!orderId) return json({ error: 'Missing orderId.' }, 400);
+
+    const orderRow = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first();
+    if (!orderRow) return json({ error: 'Order not found.' }, 404);
+    if (orderRow.status === 'paid') {
+      return json({ alreadyPaid: true, order: formatOrder(orderRow) });
+    }
+
+    const keyId = env.RAZORPAY_KEY_ID || '';
+    const keySecret = env.RAZORPAY_KEY_SECRET || '';
+    const hasLiveKeys = Boolean(keyId && keySecret && !keyId.includes('DemoKey'));
+
+    let nextRzpOrderId = 'order_demo_' + crypto.randomUUID().replace(/-/g, '').slice(0, 14);
+    if (hasLiveKeys) {
+      try {
+        const auth = btoa(`${keyId}:${keySecret}`);
+        const rzpResp = await fetch('https://api.razorpay.com/v1/orders', {
+          method: 'POST',
+          headers: { 'Authorization': `Basic ${auth}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            amount: orderRow.total_paise,
+            currency: orderRow.currency || 'INR',
+            receipt: orderRow.id,
+            notes: { orderId: orderRow.id, retry: 'true', customerEmail: orderRow.customer_email }
+          })
+        });
+        const rzpData = await rzpResp.json();
+        if (!rzpResp.ok || !rzpData?.id) {
+          return json({ error: rzpData?.error?.description || 'Failed to create retry payment order.' }, 502);
+        }
+        nextRzpOrderId = rzpData.id;
+      } catch {
+        return json({ error: 'Unable to reach Razorpay Orders API. Please try again.' }, 502);
+      }
+    }
+
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      `UPDATE orders SET status = 'created', rzp_order_id = ?, failure_reason = NULL, updated_at = ? WHERE id = ? AND status != 'paid'`
+    ).bind(nextRzpOrderId, now, orderRow.id).run();
+
+    return json({
+      orderId: orderRow.id,
+      rzpOrderId: nextRzpOrderId,
+      amount: orderRow.total_paise,
+      currency: orderRow.currency || 'INR',
+      key: keyId || 'rzp_test_PulpoffeDemoKey',
+      order: formatOrder(orderRow)
+    });
   }
 
   // ── Orders: Customer Order History & Single Receipt Lookup ──

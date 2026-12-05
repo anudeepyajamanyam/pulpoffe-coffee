@@ -780,18 +780,99 @@ if (isAccount) {
 if (isAdmin) {
   let requests = [];
   let orders = [];
+  let products = [];
   let activeTab = 'orders';
+
+  function openProductForm(p = null) {
+    const form = $('#admin-product-form');
+    if (!form) return;
+    form.hidden = false;
+    $('#admin-product-form-title').textContent = p ? `Edit Coffee: ${p.name}` : 'Add New Coffee';
+    $('#prod-edit-id').value = p ? p.id : '';
+    $('#prod-name').value = p ? p.name : '';
+    $('#prod-group').value = p ? (p.group || 'gold') : 'gold';
+    $('#prod-pack').value = p ? (p.pack || '100g pouch') : '100g pouch';
+    $('#prod-price').value = p && p.price != null ? p.price : '';
+    $('#prod-note').value = p ? (p.note || '') : '';
+    $('#prod-image').value = p ? (p.image || '') : 'media/products/gold-caramel.webp';
+    if ($('#prod-form-status')) $('#prod-form-status').textContent = '';
+    form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function productAdminCard(p) {
+    const card = node('article', 'request-card');
+    const top = node('div', 'request-top');
+    const left = document.createElement('div');
+    left.style.cssText = 'display:flex;align-items:center;gap:12px';
+    const thumb = document.createElement('img');
+    thumb.src = p.image || 'media/products/gold-caramel.webp';
+    thumb.alt = p.name;
+    thumb.style.cssText = 'width:48px;height:48px;object-fit:contain;border-radius:6px;background:var(--alt);border:1px solid var(--line);padding:3px;flex-shrink:0';
+    const heading = node('div');
+    heading.append(
+      node('p', 'eyebrow', String(p.group || 'gold').toUpperCase() + ' · ' + (p.pack || '100g pouch')),
+      node('h3', '', p.name)
+    );
+    left.append(thumb, heading);
+    const priceTag = node('span', 'request-status', p.price != null ? '₹' + Number(p.price).toFixed(0) : 'Enquiry');
+    priceTag.style.background = '#263720';
+    priceTag.style.color = '#a3c28b';
+    top.append(left, priceTag);
+    card.append(top);
+    card.append(node('p', 'request-person', p.note || ''));
+
+    const actions = node('div', 'admin-controls');
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn s';
+    editBtn.style.cssText = 'min-height:32px;padding:0 12px;font-size:0.8rem';
+    editBtn.textContent = 'Edit';
+    editBtn.addEventListener('click', () => openProductForm(p));
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn s';
+    delBtn.style.cssText = 'min-height:32px;padding:0 12px;font-size:0.8rem;color:#c0392b;border-color:rgba(192,57,43,0.35)';
+    delBtn.textContent = 'Delete';
+    const statusSpan = node('span', 'status-feedback');
+    delBtn.addEventListener('click', async () => {
+      if (!confirm(`Delete "${p.name}" from the catalog?`)) return;
+      delBtn.disabled = true;
+      statusSpan.textContent = 'Deleting…';
+      try {
+        await api('/api/admin/products/' + encodeURIComponent(p.id), { method: 'DELETE' });
+        products = products.filter(x => x.id !== p.id);
+        render();
+      } catch (err) {
+        statusSpan.textContent = err.message || 'Delete failed';
+        delBtn.disabled = false;
+      }
+    });
+    actions.append(editBtn, delBtn, statusSpan);
+    card.append(actions);
+    return card;
+  }
 
   function render() {
     const host = $('#admin-inbox-list') || $('#admin-requests');
     if (!host) return;
     host.replaceChildren();
+    if ($('#admin-add-product-btn')) $('#admin-add-product-btn').hidden = activeTab !== 'products';
+    if (activeTab !== 'products' && $('#admin-product-form')) $('#admin-product-form').hidden = true;
 
     if (activeTab === 'orders') {
       if ($('#admin-section-heading')) $('#admin-section-heading').textContent = 'Customer Orders & Receipts';
       if ($('#admin-item-count')) $('#admin-item-count').textContent = orders.length + ' order' + (orders.length === 1 ? '' : 's');
       if (!orders.length) host.append(node('p', 'empty-state', 'No customer orders recorded yet.'));
       else orders.forEach(o => host.append(orderCard(o, true)));
+      return;
+    }
+
+    if (activeTab === 'products') {
+      if ($('#admin-section-heading')) $('#admin-section-heading').textContent = 'Coffee Catalog Management';
+      if ($('#admin-item-count')) $('#admin-item-count').textContent = products.length + ' product' + (products.length === 1 ? '' : 's');
+      if (!products.length) host.append(node('p', 'empty-state', 'No products in catalog. Click "+ Add Coffee" to add one.'));
+      else products.forEach(p => host.append(productAdminCard(p)));
       return;
     }
 
@@ -808,14 +889,16 @@ if (isAdmin) {
   async function refresh() {
     const host = $('#admin-inbox-list') || $('#admin-requests');
     if (!host) return;
-    host.textContent = activeTab === 'orders' ? 'Loading orders…' : 'Loading enquiries…';
+    host.textContent = 'Loading…';
     try {
-      const [ordRes, enqRes] = await Promise.all([
+      const [ordRes, enqRes, prodRes] = await Promise.all([
         api('/api/admin/orders').catch(() => ({ orders: [] })),
-        api('/api/admin/enquiries').catch(() => ({ enquiries: [] }))
+        api('/api/admin/enquiries').catch(() => ({ enquiries: [] })),
+        api('/api/products').catch(() => ({ products: [] }))
       ]);
       orders = ordRes.orders || [];
       requests = enqRes.enquiries || [];
+      products = prodRes.products || [];
       render();
     } catch (e) {
       host.textContent = e.message;
@@ -839,6 +922,15 @@ if (isAdmin) {
     } catch (e) {
       if ($('#settings-status')) $('#settings-status').textContent = e.message;
     }
+    try {
+      const sc = await api('/api/site-content');
+      const scForm = $('#site-content-form');
+      if (scForm) {
+        for (const key of ['headline', 'intro', 'storyTitle', 'story', 'instagram', 'facebook', 'linkedin', 'youtube']) {
+          if (scForm.elements[key]) scForm.elements[key].value = sc[key] || '';
+        }
+      }
+    } catch {}
   }
 
   const adminLoginForm = $('#admin-login-form');
@@ -884,8 +976,43 @@ if (isAdmin) {
   $('#request-filter')?.addEventListener('change', render);
   $('#refresh-inbox')?.addEventListener('click', refresh);
 
+  $('#admin-add-product-btn')?.addEventListener('click', () => openProductForm(null));
+  $('#admin-product-cancel')?.addEventListener('click', () => {
+    if ($('#admin-product-form')) $('#admin-product-form').hidden = true;
+  });
+
+  $('#admin-product-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const editId = $('#prod-edit-id')?.value.trim();
+    const saveBtn = $('#prod-save-btn');
+    const status = $('#prod-form-status');
+    if (saveBtn) saveBtn.disabled = true;
+    if (status) status.textContent = 'Saving product…';
+    try {
+      const body = {
+        name: $('#prod-name').value.trim(),
+        group: $('#prod-group').value,
+        pack: $('#prod-pack').value.trim(),
+        price: Number($('#prod-price').value),
+        note: $('#prod-note').value.trim(),
+        image: $('#prod-image').value.trim()
+      };
+      if (editId) {
+        await api('/api/admin/products/' + encodeURIComponent(editId), { method: 'PUT', body: JSON.stringify(body) });
+      } else {
+        await api('/api/admin/products', { method: 'POST', body: JSON.stringify(body) });
+      }
+      if ($('#admin-product-form')) $('#admin-product-form').hidden = true;
+      await refresh();
+    } catch (err) {
+      if (status) status.textContent = err.message || 'Could not save product.';
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
+    }
+  });
+
   document.querySelectorAll('[data-admin-tab]').forEach(b => b.addEventListener('click', () => {
-    activeTab = b.dataset.adminTab === 'inbox' ? 'inbox' : (b.dataset.adminTab === 'settings' ? 'settings' : 'orders');
+    activeTab = ['inbox', 'products', 'settings'].includes(b.dataset.adminTab) ? b.dataset.adminTab : 'orders';
     const isSettings = activeTab === 'settings';
     if ($('#admin-settings')) $('#admin-settings').hidden = !isSettings;
     if ($('#admin-inbox')) $('#admin-inbox').hidden = isSettings;
@@ -900,6 +1027,36 @@ if (isAdmin) {
     });
     if (!isSettings) render();
   }));
+
+  $('#site-content-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    if (!form.reportValidity()) return;
+    const btn = form.querySelector('[type=submit]');
+    const status = $('#site-content-status');
+    if (btn) btn.disabled = true;
+    if (status) status.textContent = 'Saving…';
+    try {
+      await api('/api/admin/site-content', {
+        method: 'PUT',
+        body: JSON.stringify({
+          headline: form.elements.headline.value,
+          intro: form.elements.intro.value,
+          storyTitle: form.elements.storyTitle.value,
+          story: form.elements.story.value,
+          instagram: form.elements.instagram.value,
+          facebook: form.elements.facebook?.value || '',
+          linkedin: form.elements.linkedin.value,
+          youtube: form.elements.youtube?.value || ''
+        })
+      });
+      if (status) status.textContent = 'Saved & published to storefront!';
+    } catch (err) {
+      if (status) status.textContent = err.message;
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
 
   $('#contact-settings-form')?.addEventListener('submit', async e => {
     e.preventDefault();

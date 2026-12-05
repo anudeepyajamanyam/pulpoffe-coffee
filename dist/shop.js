@@ -365,13 +365,63 @@ const storageKey = 'pulpoffe-basket-v1';
 let basket = {};
 
 async function loadProducts() {
-  list = OFFICIAL_PRODUCTS;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
     if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
       for (const [id, count] of Object.entries(saved)) {
         const n = Number(count);
         if (Number.isInteger(n) && n > 0) basket[id] = Math.min(n, 99);
+      }
+    }
+  } catch {}
+
+  list = OFFICIAL_PRODUCTS;
+  try {
+    const res = await fetch('/api/products');
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data?.products) && data.products.length > 0) {
+        const rangeLabels = {
+          gold: 'Gold Range · Granular',
+          silver: 'Silver Range · Classic',
+          diamond: 'Diamond Range · Freeze-Dried',
+          instant: 'Instant Collection',
+          flavoured: 'Flavoured Collection',
+          fermented: 'Fermented Collection',
+          roasted: 'Roasted Collection'
+        };
+        list = data.products.map(dbp => {
+          const base = OFFICIAL_PRODUCTS.find(x => x.id === dbp.id);
+          const basePrice = Number(dbp.price) || base?.price || 240;
+          let prices = base?.prices ? { ...base.prices } : null;
+          if (!prices || (base && base.price !== basePrice)) {
+            prices = {
+              '100g': basePrice,
+              '200g': Math.round(basePrice * 2),
+              '250g': Math.round(basePrice * 2.5),
+              '500g': Math.round(basePrice * 5)
+            };
+          }
+          return {
+            ...(base || {}),
+            id: dbp.id,
+            name: dbp.name || base?.name || 'Coffee',
+            group: dbp.group || base?.group || 'gold',
+            tier: (dbp.group || base?.group || 'gold').replace(/^./, c => c.toUpperCase()),
+            range: base?.range || rangeLabels[dbp.group] || 'Kodagu Estate',
+            processing: base?.processing || 'Estate Crafted',
+            note: dbp.note || base?.note || '',
+            description: dbp.note || base?.description || '',
+            pack: dbp.pack || base?.pack || '100g pouch',
+            price: basePrice,
+            prices,
+            flavorNotes: base?.flavorNotes || ['Single-Origin', 'Kodagu Estate'],
+            image: dbp.image || base?.image || 'media/products/gold-caramel.webp'
+          };
+        });
+        // Keep OFFICIAL_PRODUCTS updated so resolveProduct() & basket use live DB prices
+        OFFICIAL_PRODUCTS.length = 0;
+        OFFICIAL_PRODUCTS.push(...list);
       }
     }
   } catch {}

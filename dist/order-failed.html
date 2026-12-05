@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Payment Not Completed · Pulpoffe Single-Origin Kodagu Coffee</title>
+  <link rel="icon" href="assets/pulpoffe-mark-light.svg">
+  <link rel="stylesheet" href="brand/v2-tokens.css">
+  <link rel="stylesheet" href="feedback.css">
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body class="checkout-page">
+  <div class="bar">Rooted in Kodagu. Crafted for the moments that matter.</div>
+
+  <header>
+    <div class="w">
+      <a class="logo" href="index.html#top" aria-label="Pulpoffe home">
+        <img src="brand/pulpoffe-dark.svg" alt="Pulpoffe emblem" width="28" height="36" style="height:38px;width:auto;display:inline-block">
+        <span>PULPOFFE<small>MOMENTS BREWED · IMPACTS GROWN</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="index.html#story">Our story</a>
+        <a href="shop.html">Our coffees</a>
+        <a href="index.html#craft">The craft</a>
+        <a href="contact.html?type=b2b">For business</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:12px">
+        <a class="bk" href="cart.html" style="text-decoration:none">
+          Basket <b class="basket-count" id="header-basket-count">0</b>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width:920px;margin:40px auto 80px;padding:0 20px">
+    <div style="background:linear-gradient(135deg,#7a1c1c 0%,#4f1111 100%);color:#fff;border-radius:14px;padding:30px 32px;margin-bottom:28px;box-shadow:0 12px 32px rgba(79,17,17,0.2)">
+      <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap">
+        <div style="width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,0.14);border:1.5px solid rgba(255,255,255,0.45);display:flex;align-items:center;justify-content:center;font-size:1.35rem;flex-shrink:0">!</div>
+        <div style="flex:1;min-width:220px">
+          <h1 style="font-family:var(--disp);font-size:clamp(1.5rem,3vw,2.1rem);margin:0 0 6px;color:#fff">Payment Not Completed</h1>
+          <p id="failed-reason-msg" style="margin:0;color:rgba(255,255,255,0.9);font-size:0.95rem;line-height:1.55">
+            Your payment was cancelled or could not be processed. No amount has been charged, and your coffee selection is saved.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:24px;align-items:start" class="failed-grid">
+      <div class="card" style="padding:26px;border-radius:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px">
+          <h2 style="font-family:var(--disp);font-size:1.2rem;margin:0;color:var(--ink)">Order Details</h2>
+          <span id="failed-order-ref" style="font-family:monospace;font-size:0.85rem;font-weight:700;background:var(--alt);padding:4px 10px;border-radius:4px;color:var(--ink)">#PLF-ORDER</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:0.88rem;margin-bottom:20px">
+          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--muted)">Status:</span><strong style="color:#b91c1c">Payment Cancelled / Failed</strong></div>
+          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--muted)">Customer:</span><strong id="failed-cust-name">-</strong></div>
+          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--muted)">Email:</span><span id="failed-cust-email">-</span></div>
+          <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--muted)">Delivery Address:</span><span id="failed-cust-addr" style="text-align:right;max-width:62%">-</span></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button type="button" id="retry-payment-btn" class="checkout-pay-btn">
+            Retry Payment Now →
+          </button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <button type="button" id="reorder-btn" class="btn s" style="justify-content:center">Re-order / Edit Basket</button>
+            <a href="shop.html" class="btn s" style="justify-content:center;text-decoration:none">Browse Coffees</a>
+          </div>
+          <p id="retry-status-msg" role="status" style="font-size:0.85rem;color:var(--accent);text-align:center;margin:6px 0 0;min-height:18px"></p>
+        </div>
+      </div>
+
+      <div class="card" style="padding:26px;border-radius:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px">
+          <h2 style="font-family:var(--disp);font-size:1.2rem;margin:0;color:var(--ink)">Selected Coffees</h2>
+          <span id="failed-item-count" style="font-size:0.82rem;color:var(--muted)">0 items</span>
+        </div>
+        <div id="failed-items-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px"></div>
+        <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px;font-size:0.88rem">
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Subtotal:</span><strong id="failed-subtotal">₹0.00</strong></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Delivery:</span><span id="failed-shipping">₹0.00</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:1.08rem;padding-top:8px;border-top:1px dashed var(--line)">
+            <strong style="color:var(--ink)">Total Payable:</strong>
+            <strong id="failed-total" style="color:var(--accent);font-family:var(--disp)">₹0.00</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <style>
+    @media (max-width: 780px) { .failed-grid { grid-template-columns: 1fr !important; } }
+  </style>
+
+  <script src="feedback.js"></script>
+  <script>
+    (async function initFailedOrder() {
+      const $ = s => document.querySelector(s);
+      const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const params = new URLSearchParams(location.search);
+      const reqId = params.get('orderId');
+      const reqReason = params.get('reason');
+
+      let order = null;
+      if (reqId) {
+        try {
+          const r = await fetch('/api/orders/' + encodeURIComponent(reqId));
+          if (r.ok) {
+            const d = await r.json();
+            if (d?.order) order = d.order;
+          }
+        } catch {}
+      }
+      if (!order) {
+        try {
+          order = JSON.parse(localStorage.getItem('pulpoffe_failed_order') || 'null');
+        } catch {}
+      }
+
+      if (order) {
+        $('#failed-order-ref').textContent = '#' + (order.orderId || reqId || 'PLF-ORDER');
+        $('#failed-cust-name').textContent = order.customer?.name || '-';
+        $('#failed-cust-email').textContent = order.customer?.email || '-';
+        $('#failed-cust-addr').textContent = order.address || order.shippingAddress || '-';
+        const reason = order.failureReason || reqReason || order.reason;
+        if (reason) {
+          $('#failed-reason-msg').textContent = `${reason}. No amount has been charged — you can retry payment or edit your basket below.`;
+        }
+
+        const items = order.items || [];
+        $('#failed-item-count').textContent = items.length + ' item' + (items.length === 1 ? '' : 's');
+        const list = $('#failed-items-list');
+        list.replaceChildren();
+        for (const it of items) {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;justify-content:space-between;gap:10px;font-size:0.86rem;padding-bottom:8px;border-bottom:1px solid rgba(0,0,0,0.05)';
+          row.innerHTML = `<span><strong>${it.name}</strong> <small style="color:var(--muted)">(${it.pack || ''} × ${it.qty})</small></span><strong>${inr((it.price || 0) * (it.qty || 1))}</strong>`;
+          list.append(row);
+        }
+
+        $('#failed-subtotal').textContent = inr(order.subtotal || 0);
+        $('#failed-shipping').textContent = (order.shipping || 0) === 0 ? 'FREE' : inr(order.shipping);
+        $('#failed-total').textContent = inr(order.total || 0);
+        $('#retry-payment-btn').textContent = `Retry Payment (${inr(order.total || 0)}) →`;
+      }
+
+      // Re-order / Edit Basket: restore items into basket and go to checkout.html
+      $('#reorder-btn')?.addEventListener('click', () => {
+        if (order?.items?.length) {
+          const restored = {};
+          for (const it of order.items) {
+            if (it.id && it.qty) restored[it.id] = it.qty;
+          }
+          try { localStorage.setItem('pulpoffe-basket-v1', JSON.stringify(restored)); } catch {}
+        }
+        window.location.href = 'checkout.html';
+      });
+
+      // Retry Payment directly on the failed order
+      $('#retry-payment-btn')?.addEventListener('click', async () => {
+        const btn = $('#retry-payment-btn');
+        const msg = $('#retry-status-msg');
+        if (!order?.orderId) {
+          window.location.href = 'checkout.html';
+          return;
+        }
+        btn.disabled = true;
+        msg.style.color = 'var(--accent)';
+        msg.textContent = 'Preparing secure retry payment…';
+        try {
+          const r = await fetch('/api/orders/retry', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: order.orderId })
+          });
+          const data = await r.json();
+          if (!r.ok) throw new Error(data?.error || 'Could not initiate retry.');
+          if (data.alreadyPaid) {
+            window.location.href = 'order-confirmation.html?orderId=' + encodeURIComponent(order.orderId);
+            return;
+          }
+
+          const options = {
+            key: data.key,
+            amount: data.amount,
+            currency: data.currency || 'INR',
+            name: 'Pulpoffe Coffee',
+            description: `Retry Order #${order.orderId}`,
+            image: 'brand/pulpoffe-gold.svg',
+            order_id: data.rzpOrderId,
+            prefill: {
+              name: order.customer?.name || '',
+              email: order.customer?.email || '',
+              contact: order.customer?.phone || ''
+            },
+            theme: { color: '#c9a56b' },
+            handler: async function (response) {
+              msg.textContent = 'Verifying payment signature…';
+              const vr = await fetch('/api/orders/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  orderId: order.orderId,
+                  razorpay_order_id: response.razorpay_order_id || data.rzpOrderId,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature || ''
+                })
+              });
+              const vd = await vr.json();
+              if (!vr.ok || !vd.verified) {
+                msg.style.color = '#c0392b';
+                msg.textContent = vd?.error || 'Verification failed.';
+                btn.disabled = false;
+                return;
+              }
+              try {
+                localStorage.removeItem('pulpoffe-basket-v1');
+                localStorage.removeItem('pulpoffe_failed_order');
+                localStorage.setItem('pulpoffe_latest_order', JSON.stringify(vd.order));
+              } catch {}
+              window.location.href = 'order-confirmation.html?orderId=' + encodeURIComponent(order.orderId);
+            },
+            modal: {
+              ondismiss: function () {
+                btn.disabled = false;
+                msg.style.color = '#c0392b';
+                msg.textContent = 'Payment cancelled again. You can retry anytime or edit your basket.';
+              }
+            }
+          };
+
+          if (!window.Razorpay || String(data.key).includes('DemoKey')) {
+            await options.handler({ razorpay_order_id: data.rzpOrderId, razorpay_payment_id: 'pay_test_' + Date.now().toString(36) });
+          } else {
+            const rzp = new window.Razorpay(options);
+            rzp.open();
+          }
+        } catch (err) {
+          msg.style.color = '#c0392b';
+          msg.textContent = err?.message || 'Retry failed.';
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
