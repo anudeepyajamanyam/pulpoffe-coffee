@@ -159,8 +159,9 @@
     runFallAndRotateSequence();
   });
 
-  // Mobile navigation drawer toggle
-  if (menu && drawer) {
+  // Mobile navigation drawer toggle (guarded against duplicate binding with shop.js / feedback.js)
+  if (menu && drawer && !menu._pulpoffeNavBound) {
+    menu._pulpoffeNavBound = true;
     menu.addEventListener('click', () => {
       const open = menu.getAttribute('aria-expanded') === 'true';
       menu.setAttribute('aria-expanded', String(!open));

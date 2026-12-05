@@ -191,7 +191,8 @@
   // Mobile menu toggle
   const menu = document.getElementById('menu-toggle');
   const drawer = document.getElementById('mobile-menu');
-  if (menu && drawer) {
+  if (menu && drawer && !menu._pulpoffeNavBound) {
+    menu._pulpoffeNavBound = true;
     menu.addEventListener('click', () => {
       const open = menu.getAttribute('aria-expanded') === 'true';
       menu.setAttribute('aria-expanded', String(!open));

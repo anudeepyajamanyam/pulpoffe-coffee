@@ -542,13 +542,35 @@
 
   // Mobile menu toggle
   const menuToggle = $('#menu-toggle');
-  if (menuToggle) {
+  if (menuToggle && !menuToggle._pulpoffeNavBound) {
     menuToggle._pulpoffeNavBound = true;
+    const drawer = $('#mobile-menu');
     menuToggle.addEventListener('click', () => {
       const open = menuToggle.getAttribute('aria-expanded') === 'true';
       menuToggle.setAttribute('aria-expanded', String(!open));
-      const drawer = $('#mobile-menu');
       if (drawer) drawer.hidden = open;
+      const userDropdown = document.getElementById('header-user-dropdown');
+      if (!open && userDropdown) userDropdown.hidden = true;
+    });
+    if (drawer) {
+      drawer.addEventListener('click', (e) => {
+        if (e.target.closest('a')) {
+          menuToggle.setAttribute('aria-expanded', 'false');
+          drawer.hidden = true;
+        }
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (drawer && !drawer.hidden && !e.target.closest('header')) {
+        menuToggle.setAttribute('aria-expanded', 'false');
+        drawer.hidden = true;
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && drawer && !drawer.hidden) {
+        menuToggle.setAttribute('aria-expanded', 'false');
+        drawer.hidden = true;
+      }
     });
   }
 })();

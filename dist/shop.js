@@ -1443,13 +1443,15 @@ if ($('#year') && !$('#year').textContent) $('#year').textContent = new Date().g
 
 // Menu toggle
 const menu = $('#menu-toggle');
-if (menu) {
+if (menu && !menu._pulpoffeNavBound) {
   menu._pulpoffeNavBound = true;
   menu.addEventListener('click', () => {
     const open = menu.getAttribute('aria-expanded') === 'true';
     menu.setAttribute('aria-expanded', String(!open));
     const drawer = document.getElementById('mobile-menu');
     if (drawer) drawer.hidden = open;
+    const userDropdown = document.getElementById('header-user-dropdown');
+    if (!open && userDropdown) userDropdown.hidden = true;
   });
   // Close drawer when clicking nav links
   document.querySelectorAll('#mobile-menu a').forEach(a => {
