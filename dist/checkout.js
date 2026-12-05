@@ -204,6 +204,7 @@
       localStorage.setItem('pulpoffe_user', JSON.stringify({ name: mockUser.name, email: mockUser.email, role: 'customer' }));
       localStorage.setItem('pulpoffe_saved_customer', JSON.stringify(mockUser));
       localStorage.setItem('pulpoffe_token', 'plf_google_auth_' + Date.now());
+      window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed'));
     } catch {}
     autofillUser();
     if (pinStatus) {

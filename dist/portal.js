@@ -84,12 +84,33 @@ async function api(path, options = {}) {
 
   // 1. If server returned valid JSON API response and was HTTP OK
   if (r && r.ok && isJson && parsed !== null) {
-    // If backend returns an authenticated state false but we have local session:
-    if (path === '/api/me' && !parsed.authenticated) {
-      try {
-        const uStr = localStorage.getItem('pulpoffe_user');
-        if (uStr) return { authenticated: true, user: JSON.parse(uStr) };
-      } catch {}
+    if ((path === '/api/auth/login' || path === '/api/auth/register') && parsed.user) {
+      if (parsed.token) setToken(parsed.token);
+      try { localStorage.setItem('pulpoffe_user', JSON.stringify(parsed.user)); } catch {}
+      try { window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed')); } catch {}
+    }
+    if (path === '/api/auth/logout') {
+      setToken('');
+      try { localStorage.removeItem('pulpoffe_user'); } catch {}
+      try { window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed')); } catch {}
+    }
+    if (path === '/api/me') {
+      if (parsed.authenticated && parsed.user) {
+        try { localStorage.setItem('pulpoffe_user', JSON.stringify(parsed.user)); } catch {}
+        try { window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed')); } catch {}
+      } else {
+        // Check if user has a local simulated/Google session token
+        try {
+          const tok = getToken();
+          const uStr = localStorage.getItem('pulpoffe_user');
+          if (uStr && (tok.startsWith('plf_token_') || tok.startsWith('plf_google_'))) {
+            return { authenticated: true, user: JSON.parse(uStr) };
+          }
+          localStorage.removeItem('pulpoffe_user');
+          setToken('');
+          window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed'));
+        } catch {}
+      }
     }
     return parsed;
   }
@@ -133,7 +154,7 @@ async function api(path, options = {}) {
       name: (payload.name || '').trim() || email.split('@')[0],
       email: email,
       password: payload.password,
-      role: email.includes('admin') ? 'admin' : 'customer'
+      role: email === 'admin@pulpoffe.com' ? 'admin' : 'customer'
     };
     users[email] = newUser;
     saveLocalUsers(users);
@@ -209,8 +230,6 @@ async function api(path, options = {}) {
 }
 
 const identity = (async () => {
-  const t = getToken();
-  if (!t) return { authenticated: false, user: null };
   try { return await api('/api/me'); } catch { return { authenticated: false, user: null }; }
 })();
 
@@ -528,9 +547,21 @@ if (isAccount) {
     if (page) page.classList.add('logged-in');
     if (heading) heading.style.display = 'none';
 
-    text($('#account-name'), user.name || user.email.split('@')[0]);
+    const displayName = user.name || user.email.split('@')[0];
+    const initials = displayName.split(/\s+/).filter(Boolean).map(w => w[0]).join('').substring(0, 2).toUpperCase() || 'P';
+    text($('#user-avatar-badge'), initials);
+    text($('#account-name'), displayName);
     text($('#account-email'), user.email);
-    if ($('#admin-entry')) $('#admin-entry').hidden = user.role !== 'admin';
+    const adminEntry = $('#admin-entry');
+    if (adminEntry) {
+      const isAdminUser = user.role === 'admin';
+      adminEntry.hidden = !isAdminUser;
+      adminEntry.style.display = isAdminUser ? '' : 'none';
+    }
+    try {
+      localStorage.setItem('pulpoffe_user', JSON.stringify(user));
+      window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed'));
+    } catch {}
 
     // Render Enquiries
     const host = $('#customer-requests');
@@ -644,6 +675,14 @@ if (isAccount) {
     });
   });
 
+  // Auto-open Create Account tab when navigated with ?mode=register
+  try {
+    const modeParam = new URLSearchParams(location.search).get('mode');
+    if (modeParam === 'register') {
+      document.querySelector('.auth-tab-btn[data-auth-mode="register"]')?.click();
+    }
+  } catch {}
+
   const demoFillBtn = $('#demo-fill-btn');
   if (demoFillBtn) {
     demoFillBtn.addEventListener('click', () => {
@@ -664,7 +703,7 @@ if (isAccount) {
     authForm.addEventListener('submit', async e => {
       e.preventDefault();
       if (authFeedback) {
-        authFeedback.style.color = '#d4b389';
+        authFeedback.style.color = 'var(--accent)';
         authFeedback.textContent = authMode === 'register' ? 'Creating account…' : 'Signing in…';
       }
       if (submitBtn) submitBtn.disabled = true;
@@ -687,8 +726,14 @@ if (isAccount) {
           });
         }
         if (res.token) setToken(res.token);
+        if (res.user) {
+          try {
+            localStorage.setItem('pulpoffe_user', JSON.stringify(res.user));
+            window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed'));
+          } catch {}
+        }
         if (authFeedback) {
-          authFeedback.style.color = '#7fb069';
+          authFeedback.style.color = '#2E7D32';
           authFeedback.textContent = 'Signed in successfully! Loading your atelier account…';
         }
         setTimeout(() => {
@@ -699,7 +744,7 @@ if (isAccount) {
         }, 300);
       } catch (err) {
         if (authFeedback) {
-          authFeedback.style.color = '#e57373';
+          authFeedback.style.color = '#b93829';
           authFeedback.textContent = err.message || 'Unable to sign in. Please check your credentials.';
         }
       } finally {

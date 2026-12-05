@@ -105,6 +105,11 @@ h1, h2, h3 {
   text-decoration: none !important;
 }
 
+.btn[hidden],
+[hidden] {
+  display: none !important;
+}
+
 .p {
   background: var(--honey-lt) !important;
   color: var(--brown) !important;
@@ -115,12 +120,33 @@ h1, h2, h3 {
 }
 
 .s {
+  color: var(--ink) !important;
+  border-color: rgba(61,43,31,0.34) !important;
+  background: #FFFFFF !important;
+}
+.s:hover {
+  background: rgba(176,141,87,0.08) !important;
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+/* Keep crisp white secondary buttons inside dark hero, band, basket drawer, footer, and checkout modal */
+.hero .s,
+.band .s,
+#basket-dialog .s,
+#checkout-modal .s,
+footer .s {
   color: #FFFFFF !important;
   border-color: rgba(255,255,255,0.7) !important;
   background: transparent !important;
 }
-.s:hover {
+.hero .s:hover,
+.band .s:hover,
+#basket-dialog .s:hover,
+#checkout-modal .s:hover,
+footer .s:hover {
   background: rgba(255,255,255,0.12) !important;
+  color: #FFFFFF !important;
 }
 
 /* Announcement Bar */
@@ -2306,6 +2332,10 @@ html, body {
   #basket-dialog[open] {
     width: 100vw !important;
     max-width: 100vw !important;
+  }
+  .user-dropdown-popover {
+    right: -68px !important;
+    width: min(290px, calc(100vw - 24px)) !important;
   }
 }
 

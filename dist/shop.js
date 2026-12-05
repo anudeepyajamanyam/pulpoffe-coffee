@@ -801,9 +801,11 @@ document.addEventListener('click', async e => {
   if (e.target && e.target.id === 'chk-auth-action-btn') {
     const btn = e.target;
     if (btn.textContent.trim() === 'SIGN OUT') {
+      try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch {}
       try {
         localStorage.removeItem('pulpoffe_token');
         localStorage.removeItem('pulpoffe_user');
+        window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed'));
       } catch {}
       refreshCheckoutAuthBanner();
       return;
@@ -870,6 +872,7 @@ document.addEventListener('click', async e => {
         try {
           localStorage.setItem('pulpoffe_token', token);
           localStorage.setItem('pulpoffe_user', JSON.stringify(user));
+          window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed'));
         } catch {}
         refreshCheckoutAuthBanner();
         autofillSavedDetails();

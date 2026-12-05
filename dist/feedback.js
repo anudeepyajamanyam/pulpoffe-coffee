@@ -151,6 +151,10 @@ window.addEventListener('DOMContentLoaded', () => {
         userBadge.style.display = 'inline-block';
       }
 
+      const adminPopoverLink = user.role === 'admin'
+        ? '<a href="admin.html">🛡️ Admin Dashboard</a>'
+        : '';
+
       popoverContent.innerHTML = `
         <div class="user-popover-header logged-in">
           <div class="user-avatar-circle">${initials}</div>
@@ -162,6 +166,7 @@ window.addEventListener('DOMContentLoaded', () => {
         <div class="popover-menu-links">
           <a href="account.html">📦 My Orders &amp; Shipments</a>
           <a href="account.html#enquiries">✉️ My B2B Enquiries</a>
+          ${adminPopoverLink}
           <a href="cart.html">🛒 View Shopping Basket</a>
           <a href="checkout.html">💳 Instant Checkout</a>
         </div>
@@ -171,14 +176,21 @@ window.addEventListener('DOMContentLoaded', () => {
         </div>
       `;
 
-      document.getElementById('header-signout-btn')?.addEventListener('click', () => {
+      document.getElementById('header-signout-btn')?.addEventListener('click', async () => {
+        try {
+          await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+        } catch {}
         try {
           localStorage.removeItem('pulpoffe_user');
           localStorage.removeItem('pulpoffe_token');
         } catch {}
+        if (userDropdown) userDropdown.hidden = true;
+        userBtn?.classList.remove('active');
         renderUserPopover();
         window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed'));
-        if (location.pathname.includes('account.html')) location.reload();
+        if (location.pathname.includes('account.html') || location.pathname.includes('admin.html') || location.pathname.includes('checkout.html')) {
+          location.reload();
+        }
       });
     } else {
       if (userBadge) {
@@ -205,7 +217,7 @@ window.addEventListener('DOMContentLoaded', () => {
         <a href="account.html" class="email-signin-btn">Sign In with Password →</a>
         <div class="popover-footer">
           <span>New customer?</span>
-          <a href="account.html">Create Account</a>
+          <a href="account.html?mode=register">Create Account</a>
         </div>
       `;
 
@@ -240,6 +252,43 @@ window.addEventListener('DOMContentLoaded', () => {
 
   renderUserPopover();
   window.addEventListener('pulpoffe:auth-changed', renderUserPopover);
+
+  // Sync header badge with backend /api/me session if logged in via cookie or token
+  (async () => {
+    try {
+      const tok = localStorage.getItem('pulpoffe_token') || '';
+      const headers = tok ? { Authorization: 'Bearer ' + tok } : {};
+      const r = await fetch('/api/me', { credentials: 'same-origin', headers });
+      if (r.ok) {
+        const data = await r.json();
+        if (data?.authenticated && data.user) {
+          localStorage.setItem('pulpoffe_user', JSON.stringify(data.user));
+          renderUserPopover();
+        } else if (!tok.startsWith('plf_token_') && !tok.startsWith('plf_google_')) {
+          localStorage.removeItem('pulpoffe_user');
+          renderUserPopover();
+        }
+      }
+    } catch {}
+  })();
+
+  // Keep basket count synced & clickable on pages without shop.js (e.g. account.html)
+  if (!document.getElementById('basket-dialog')) {
+    try {
+      const raw = localStorage.getItem('pulpoffe-basket-v1') || localStorage.getItem('pulpoffe_basket_v1') || '{}';
+      const parsed = JSON.parse(raw);
+      let count = 0;
+      if (Array.isArray(parsed)) {
+        count = parsed.reduce((acc, i) => acc + (Number(i.qty) || 1), 0);
+      } else if (parsed && typeof parsed === 'object') {
+        count = Object.values(parsed).reduce((acc, i) => acc + (Number(i.qty) || 1), 0);
+      }
+      document.querySelectorAll('.basket-count').forEach(el => { el.textContent = String(count); });
+    } catch {}
+    document.querySelectorAll('.basket-open').forEach(btn => {
+      btn.addEventListener('click', () => { window.location.href = 'cart.html'; });
+    });
+  }
 
   userBtn?.addEventListener('click', e => {
     e.stopPropagation();
