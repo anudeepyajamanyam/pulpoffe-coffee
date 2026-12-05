@@ -287,27 +287,82 @@ function requestCard(request, admin = false) {
   return card;
 }
 
-function orderCard(order) {
+function orderCard(order, admin = false) {
   const card = node('article', 'request-card');
   const top = node('div', 'request-top');
   const heading = node('div');
+  const payStatus = String(order.status || 'paid').toUpperCase();
+  const fulStatus = order.fulfillmentStatus || 'pending';
   heading.append(
-    node('p', 'eyebrow', 'ONLINE ORDER · ' + (order.orderId || order.id || 'PLF-ORD')),
+    node('p', 'eyebrow', 'ONLINE ORDER · ' + (order.orderId || order.id || 'PLF-ORD') + ' · ' + payStatus),
     node('h3', '', '₹' + Number(order.total || 0).toFixed(2))
   );
-  const status = node('span', 'request-status', 'Dispatched from Kodagu');
-  status.style.background = '#263720';
-  status.style.color = '#a3c28b';
+  const statusLabels = {
+    pending: 'Order Placed · Pending Pack',
+    packed: 'Packed at Kodagu Estate',
+    shipped: 'Shipped via Express Courier',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled'
+  };
+  const status = node('span', 'request-status', statusLabels[fulStatus] || ('Payment: ' + payStatus));
+  if (order.status === 'failed' || fulStatus === 'cancelled') {
+    status.style.background = '#4a1c1c';
+    status.style.color = '#f5b7b1';
+  } else if (order.status === 'created') {
+    status.style.background = '#3b2e16';
+    status.style.color = '#f5d598';
+  } else {
+    status.style.background = '#263720';
+    status.style.color = '#a3c28b';
+  }
   top.append(heading, status);
   card.append(top);
 
   const itemsText = (order.items || []).map(i => `${i.qty} × ${i.name}`).join(' · ');
   const addrText = order.shippingAddress || (typeof order.address === 'string' ? order.address : [order.address?.street, order.address?.city, order.address?.state, order.address?.pincode].filter(Boolean).join(', '));
+  const custText = admin && order.customer ? `${order.customer.name || ''} (${order.customer.email || ''}, ${order.customer.phone || ''})` : '';
+  if (custText) card.append(node('p', 'request-contact', 'Customer: ' + custText));
   card.append(
     node('p', 'request-person', itemsText || 'Pulpoffe artisanal coffee selection'),
     node('p', 'request-contact', 'Destination: ' + (addrText || 'India')),
-    node('p', 'request-meta', date(order.createdAt || order.date || Date.now()) + ' · Payment Ref: ' + (order.paymentId || order.ref || 'DEMO_PAID'))
+    node('p', 'request-meta', date(order.paidAt || order.createdAt || order.date || Date.now()) + ' · Payment Ref: ' + (order.rzpPaymentId || order.paymentId || order.ref || 'PENDING'))
   );
+
+  if (admin && order.orderId) {
+    const controls = node('div', 'admin-controls');
+    const select = document.createElement('select');
+    select.className = 'status-select';
+    select.setAttribute('aria-label', 'Fulfillment status for ' + order.orderId);
+    for (const value of ['pending', 'packed', 'shipped', 'delivered', 'cancelled']) {
+      const opt = document.createElement('option');
+      opt.value = value;
+      opt.textContent = value.charAt(0).toUpperCase() + value.slice(1);
+      opt.selected = fulStatus === value;
+      select.append(opt);
+    }
+    const feedback = node('span', 'status-feedback');
+    select.addEventListener('change', async () => {
+      const previous = order.fulfillmentStatus || 'pending';
+      select.disabled = true;
+      feedback.textContent = 'Saving…';
+      try {
+        const res = await api('/api/admin/orders/' + encodeURIComponent(order.orderId), {
+          method: 'PATCH',
+          body: JSON.stringify({ fulfillmentStatus: select.value })
+        });
+        order.fulfillmentStatus = res.fulfillmentStatus;
+        status.textContent = statusLabels[res.fulfillmentStatus] || res.fulfillmentStatus;
+        feedback.textContent = 'Saved';
+      } catch (e) {
+        select.value = previous;
+        feedback.textContent = e.message || 'Failed';
+      } finally {
+        select.disabled = false;
+      }
+    });
+    controls.append(select, feedback);
+    card.append(controls);
+  }
   return card;
 }
 
@@ -493,21 +548,37 @@ if (isAccount) {
       });
     }
 
-    // Render Recent Orders
+    // Render Recent Orders (DB API + localStorage fallback)
     const ordersHost = $('#customer-orders');
     if (ordersHost) {
-      try {
-        const allOrders = JSON.parse(localStorage.getItem('pulpoffe_orders_v1') || '[]');
-        const userOrders = allOrders.filter(o => !o.customer?.email || o.customer.email.toLowerCase() === user.email.toLowerCase());
+      ordersHost.textContent = 'Loading your orders…';
+      (async () => {
+        let merged = [];
+        const seen = new Set();
+        try {
+          const apiData = await api('/api/orders');
+          for (const o of (apiData.orders || [])) {
+            seen.add(o.orderId);
+            merged.push(o);
+          }
+        } catch {}
+        try {
+          const localOrders = JSON.parse(localStorage.getItem('pulpoffe_orders_v1') || '[]');
+          for (const o of localOrders) {
+            const matchesUser = !o.customer?.email || o.customer.email.toLowerCase() === user.email.toLowerCase();
+            if (matchesUser && !seen.has(o.orderId)) {
+              seen.add(o.orderId);
+              merged.push(o);
+            }
+          }
+        } catch {}
         ordersHost.replaceChildren();
-        if (!userOrders.length) {
+        if (!merged.length) {
           ordersHost.append(node('p', 'empty-state', 'No orders placed yet. Add your favourite coffees from the shop to order online.'));
         } else {
-          userOrders.forEach(o => ordersHost.append(orderCard(o)));
+          merged.forEach(o => ordersHost.append(orderCard(o, false)));
         }
-      } catch {
-        ordersHost.replaceChildren(node('p', 'empty-state', 'No orders placed yet.'));
-      }
+      })();
     }
   }
 
@@ -663,26 +734,43 @@ if (isAccount) {
 // ── Admin Workspace Logic ──
 if (isAdmin) {
   let requests = [];
+  let orders = [];
+  let activeTab = 'orders';
 
   function render() {
+    const host = $('#admin-inbox-list') || $('#admin-requests');
+    if (!host) return;
+    host.replaceChildren();
+
+    if (activeTab === 'orders') {
+      if ($('#admin-section-heading')) $('#admin-section-heading').textContent = 'Customer Orders & Receipts';
+      if ($('#admin-item-count')) $('#admin-item-count').textContent = orders.length + ' order' + (orders.length === 1 ? '' : 's');
+      if (!orders.length) host.append(node('p', 'empty-state', 'No customer orders recorded yet.'));
+      else orders.forEach(o => host.append(orderCard(o, true)));
+      return;
+    }
+
+    if ($('#admin-section-heading')) $('#admin-section-heading').textContent = 'B2B Enquiries';
     const filter = $('#request-filter');
     const selected = filter ? filter.value : 'all';
     const list = requests.filter(r => selected === 'all' || r.status === selected);
-    const host = $('#admin-requests');
-    if (!host) return;
-    host.replaceChildren();
+    if ($('#admin-item-count')) $('#admin-item-count').textContent = list.length + ' request' + (list.length === 1 ? '' : 's');
     if ($('#inbox-count')) $('#inbox-count').textContent = list.length + ' request' + (list.length === 1 ? '' : 's');
     if (!list.length) host.append(node('p', 'empty-state', 'No enquiries in this view.'));
     else list.forEach(r => host.append(requestCard(r, true)));
   }
 
   async function refresh() {
-    const host = $('#admin-requests') || $('#admin-inbox-list');
+    const host = $('#admin-inbox-list') || $('#admin-requests');
     if (!host) return;
-    host.textContent = 'Loading enquiries…';
+    host.textContent = activeTab === 'orders' ? 'Loading orders…' : 'Loading enquiries…';
     try {
-      const data = await api('/api/admin/enquiries');
-      requests = data.enquiries || [];
+      const [ordRes, enqRes] = await Promise.all([
+        api('/api/admin/orders').catch(() => ({ orders: [] })),
+        api('/api/admin/enquiries').catch(() => ({ enquiries: [] }))
+      ]);
+      orders = ordRes.orders || [];
+      requests = enqRes.enquiries || [];
       render();
     } catch (e) {
       host.textContent = e.message;
@@ -752,10 +840,20 @@ if (isAdmin) {
   $('#refresh-inbox')?.addEventListener('click', refresh);
 
   document.querySelectorAll('[data-admin-tab]').forEach(b => b.addEventListener('click', () => {
-    const isSettings = b.dataset.adminTab === 'settings';
+    activeTab = b.dataset.adminTab === 'inbox' ? 'inbox' : (b.dataset.adminTab === 'settings' ? 'settings' : 'orders');
+    const isSettings = activeTab === 'settings';
     if ($('#admin-settings')) $('#admin-settings').hidden = !isSettings;
     if ($('#admin-inbox')) $('#admin-inbox').hidden = isSettings;
-    document.querySelectorAll('[data-admin-tab]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll('[data-admin-tab]').forEach(x => {
+      const on = x === b;
+      x.classList.toggle('active', on);
+      x.setAttribute('aria-pressed', String(on));
+      x.style.background = on ? 'var(--bg)' : 'transparent';
+      x.style.color = on ? 'var(--ink)' : 'var(--muted)';
+      x.style.fontWeight = on ? '600' : '500';
+      x.style.boxShadow = on ? '0 1px 3px rgba(0,0,0,0.06)' : 'none';
+    });
+    if (!isSettings) render();
   }));
 
   $('#contact-settings-form')?.addEventListener('submit', async e => {
