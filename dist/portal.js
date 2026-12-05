@@ -115,8 +115,8 @@ async function api(path, options = {}) {
     return parsed;
   }
 
-  // 2. If server returned an intentional JSON API error (e.g. 401 Unauthorized or 409 Conflict)
-  if (r && !r.ok && isJson && parsed && (parsed.error || parsed.message)) {
+  // 2. If server returned an intentional HTTP/API error (JSON or non-JSON), never fall back silently
+  if (r && !r.ok) {
     if (r.status === 401 && path.startsWith('/api/admin/')) {
       setToken('');
       try { localStorage.removeItem('pulpoffe_user'); } catch {}
@@ -125,8 +125,15 @@ async function api(path, options = {}) {
       if ($('#admin-signout-btn')) $('#admin-signout-btn').hidden = true;
       if ($('#admin-error')) $('#admin-error').textContent = 'Your admin session expired. Please sign in again.';
     }
-    const err = new Error(parsed.error || parsed.message);
+    const err = new Error(parsed?.error || parsed?.message || `Request failed (${r.status})`);
     err.status = r.status;
+    throw err;
+  }
+
+  // Never allow admin order mutations to silently succeed on fallback
+  if (path.startsWith('/api/admin/orders')) {
+    const err = new Error('Unable to reach order service. Please refresh and try again.');
+    err.status = r?.status || 503;
     throw err;
   }
 
@@ -314,16 +321,7 @@ function requestCard(request, admin = false) {
   return card;
 }
 
-function orderCard(order, admin = false) {
-  const card = node('article', 'request-card');
-  const top = node('div', 'request-top');
-  const heading = node('div');
-  const payStatus = String(order.status || 'paid').toUpperCase();
-  const fulStatus = order.fulfillmentStatus || 'pending';
-  heading.append(
-    node('p', 'eyebrow', 'ONLINE ORDER · ' + (order.orderId || order.id || 'PLF-ORD') + ' · ' + payStatus),
-    node('h3', '', '₹' + Number(order.total || 0).toFixed(2))
-  );
+function applyOrderBadge(badgeEl, payStatus, fulStatus) {
   const statusLabels = {
     pending: 'Order Placed · Pending Pack',
     packed: 'Packed at Kodagu Estate',
@@ -331,17 +329,43 @@ function orderCard(order, admin = false) {
     delivered: 'Delivered',
     cancelled: 'Cancelled'
   };
-  const status = node('span', 'request-status', statusLabels[fulStatus] || ('Payment: ' + payStatus));
-  if (order.status === 'failed' || fulStatus === 'cancelled') {
-    status.style.background = '#4a1c1c';
-    status.style.color = '#f5b7b1';
-  } else if (order.status === 'created') {
-    status.style.background = '#3b2e16';
-    status.style.color = '#f5d598';
-  } else {
-    status.style.background = '#263720';
-    status.style.color = '#a3c28b';
+  const normPay = String(payStatus || '').trim().toLowerCase();
+  const normFul = String(fulStatus || 'pending').trim().toLowerCase();
+  if (normPay === 'refunded') {
+    badgeEl.textContent = 'Refunded';
+    badgeEl.style.background = '#4a1c1c';
+    badgeEl.style.color = '#f5b7b1';
+    return;
   }
+  if (normPay === 'failed' || normFul === 'cancelled') {
+    badgeEl.textContent = normFul === 'cancelled' ? statusLabels.cancelled : 'Payment Failed';
+    badgeEl.style.background = '#4a1c1c';
+    badgeEl.style.color = '#f5b7b1';
+    return;
+  }
+  if (normPay === 'created' || normPay === 'attempted') {
+    badgeEl.textContent = 'Pending Payment';
+    badgeEl.style.background = '#3b2e16';
+    badgeEl.style.color = '#f5d598';
+    return;
+  }
+  badgeEl.textContent = statusLabels[normFul] || normFul;
+  badgeEl.style.background = '#263720';
+  badgeEl.style.color = '#a3c28b';
+}
+
+function orderCard(order, admin = false, onStatusUpdated = null) {
+  const card = node('article', 'request-card');
+  const top = node('div', 'request-top');
+  const heading = node('div');
+  const payStatus = String(order.status || 'paid').toUpperCase();
+  const fulStatus = String(order.fulfillmentStatus || 'pending').trim().toLowerCase();
+  heading.append(
+    node('p', 'eyebrow', 'ONLINE ORDER · ' + (order.orderId || order.id || 'PLF-ORD') + ' · ' + payStatus),
+    node('h3', '', '₹' + Number(order.total || 0).toFixed(2))
+  );
+  const status = node('span', 'request-status');
+  applyOrderBadge(status, order.status || 'paid', fulStatus);
   top.append(heading, status);
   card.append(top);
 
@@ -354,6 +378,10 @@ function orderCard(order, admin = false) {
     node('p', 'request-contact', 'Destination: ' + (addrText || 'India')),
     node('p', 'request-meta', date(order.paidAt || order.createdAt || order.date || Date.now()) + ' · Payment Ref: ' + (order.rzpPaymentId || order.paymentId || order.ref || 'PENDING'))
   );
+
+  const trackHref = (order.orderId && order.trackingToken)
+    ? `order-status.html?orderId=${encodeURIComponent(order.orderId)}#${order.trackingToken}`
+    : '';
 
   if (admin && order.orderId) {
     const controls = node('div', 'admin-controls');
@@ -369,26 +397,53 @@ function orderCard(order, admin = false) {
     }
     const feedback = node('span', 'status-feedback');
     select.addEventListener('change', async () => {
-      const previous = order.fulfillmentStatus || 'pending';
+      const previous = String(order.fulfillmentStatus || 'pending').trim().toLowerCase();
+      const targetValue = select.value;
       select.disabled = true;
+      feedback.style.color = '';
       feedback.textContent = 'Saving…';
       try {
         const res = await api('/api/admin/orders/' + encodeURIComponent(order.orderId), {
           method: 'PATCH',
-          body: JSON.stringify({ fulfillmentStatus: select.value })
+          body: JSON.stringify({ fulfillmentStatus: targetValue })
         });
+        if (!res || !res.fulfillmentStatus) {
+          throw new Error('Server did not confirm order status update.');
+        }
         order.fulfillmentStatus = res.fulfillmentStatus;
-        status.textContent = statusLabels[res.fulfillmentStatus] || res.fulfillmentStatus;
-        feedback.textContent = 'Saved';
+        applyOrderBadge(status, order.status || 'paid', res.fulfillmentStatus);
+        feedback.style.color = '#2E7D32';
+        feedback.textContent = 'Saved ✓';
+        if (typeof onStatusUpdated === 'function') onStatusUpdated();
       } catch (e) {
         select.value = previous;
+        feedback.style.color = '#c0392b';
         feedback.textContent = e.message || 'Failed';
       } finally {
         select.disabled = false;
       }
     });
     controls.append(select, feedback);
+    if (trackHref) {
+      const trackLink = document.createElement('a');
+      trackLink.href = trackHref;
+      trackLink.target = '_blank';
+      trackLink.rel = 'noopener';
+      trackLink.className = 'btn s';
+      trackLink.style.cssText = 'min-height:30px;padding:0 10px;font-size:0.78rem;margin-left:auto;text-decoration:none';
+      trackLink.textContent = 'Track Order ↗';
+      controls.append(trackLink);
+    }
     card.append(controls);
+  } else if (trackHref) {
+    const actions = node('div', 'admin-controls');
+    const trackLink = document.createElement('a');
+    trackLink.href = trackHref;
+    trackLink.className = 'btn s';
+    trackLink.style.cssText = 'min-height:32px;padding:0 12px;font-size:0.8rem;text-decoration:none';
+    trackLink.textContent = 'Track Live Status →';
+    actions.append(trackLink);
+    card.append(actions);
   }
   return card;
 }
@@ -1039,7 +1094,12 @@ if (isAdmin) {
       const filteredOrders = orders.filter(o => ordFilter === 'all' || o.status === ordFilter);
       if ($('#admin-item-count')) $('#admin-item-count').textContent = filteredOrders.length + ' order' + (filteredOrders.length === 1 ? '' : 's');
       if (!filteredOrders.length) host.append(node('p', 'empty-state', 'No orders match this filter.'));
-      else filteredOrders.forEach(o => host.append(orderCard(o, true)));
+      else filteredOrders.forEach(o => host.append(orderCard(o, true, () => {
+        orderSummary.pendingFulfillmentCount = orders.filter(
+          x => x.status === 'paid' && ['pending', 'packed'].includes(String(x.fulfillmentStatus || 'pending').toLowerCase())
+        ).length;
+        updateKPIs();
+      })));
       return;
     }
 

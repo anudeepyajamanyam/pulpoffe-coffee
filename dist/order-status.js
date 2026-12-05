@@ -26,14 +26,16 @@
   const STAGES = [
     {
       key: 'pending',
-      label: 'Order Confirmed',
+      pill: 'ORDER PLACED · PENDING PACK',
+      label: 'Order Placed',
       icon: '✓',
-      shortDesc: 'Payment verified & roast lot assigned',
-      hubTitle: 'Order Confirmed at Pulpoffe Estate Desk',
-      hubDesc: 'Your order and payment have been verified. Assigned to single-origin Kodagu batch.'
+      shortDesc: 'Pending pack at Kodagu estate',
+      hubTitle: 'Order Placed & Payment Verified — Pending Pack',
+      hubDesc: 'Your payment is verified and assigned to a single-origin Kodagu roast batch.'
     },
     {
       key: 'packed',
+      pill: 'PACKED AT KODAGU ESTATE',
       label: 'Packed at Estate',
       icon: '📦',
       shortDesc: 'Nitrogen-flushed & foil-sealed',
@@ -42,14 +44,16 @@
     },
     {
       key: 'shipped',
+      pill: 'SHIPPED VIA EXPRESS COURIER',
       label: 'Shipped',
       icon: '🚚',
-      shortDesc: 'In transit via Direct Express Hub',
-      hubTitle: 'Dispatched via Direct India Post / Express',
+      shortDesc: 'In transit via Express Courier',
+      hubTitle: 'Shipped via Direct Express Courier',
       hubDesc: 'Handed over to courier carrier from Karnataka regional hub and on its way.'
     },
     {
       key: 'delivered',
+      pill: 'DELIVERED',
       label: 'Delivered',
       icon: '🏠',
       shortDesc: 'Safely delivered to destination',
@@ -101,8 +105,10 @@
     bannerEl.hidden = true;
     dashboardEl.hidden = false;
 
-    const currentIdx = Math.max(0, STAGES.findIndex(s => s.key === order.fulfillmentStatus));
-    const isCancelledOrRefunded = order.paymentStatus === 'refunded' || order.fulfillmentStatus === 'cancelled';
+    const normalizedStatus = String(order.fulfillmentStatus || 'pending').trim().toLowerCase();
+    const matchedIdx = STAGES.findIndex(s => s.key === normalizedStatus);
+    const currentIdx = matchedIdx >= 0 ? matchedIdx : 0;
+    const isCancelledOrRefunded = order.paymentStatus === 'refunded' || normalizedStatus === 'cancelled';
 
     // Meta Strip
     document.getElementById('meta-order-id').textContent = '#' + order.orderId;
@@ -114,18 +120,31 @@
       ? `₹${Number(order.total).toLocaleString('en-IN')} (${order.paymentStatus === 'refunded' ? 'Refunded' : 'Paid'})`
       : (order.paymentStatus === 'refunded' ? 'Refunded' : 'Paid ✓');
 
+    const stepperWrap = stepsEl.closest('.track-stepper-wrap');
+    const existingCancelBanner = stepperWrap?.querySelector('.track-cancelled-banner');
+    if (existingCancelBanner) existingCancelBanner.remove();
+    const railBg = stepperWrap?.querySelector('.track-rail-bg');
+    if (railBg) railBg.style.display = isCancelledOrRefunded ? 'none' : '';
+
     // Hero Top Status
     if (isCancelledOrRefunded) {
       heroTopEl.classList.add('is-cancelled');
       const label = order.paymentStatus === 'refunded' ? 'Order Refunded' : 'Order Cancelled';
       stagePillEl.textContent = '● ' + label.toUpperCase();
       etaHeadingEl.textContent = label;
-      etaSubEl.textContent = `Order #${order.orderId} is no longer active for dispatch. Contact support if you need help.`;
+      etaSubEl.textContent = `Order #${order.orderId} is cancelled and no longer active for dispatch (updated ${formatDate(order.updatedAt || order.paidAt, true)}).`;
       railFillEl.style.width = '0%';
+
+      if (stepperWrap) {
+        const notice = document.createElement('div');
+        notice.className = 'track-cancelled-banner';
+        notice.innerHTML = `<span style="font-size:1.25rem" aria-hidden="true">⚠</span><div><strong>${label}</strong> — Fulfilment was halted on ${formatDate(order.updatedAt || order.paidAt, true)}. Contact <a href="contact.html?type=general" style="color:inherit;text-decoration:underline">estate support</a> if you need assistance.</div>`;
+        stepperWrap.insertBefore(notice, stepperWrap.firstChild);
+      }
     } else {
       heroTopEl.classList.remove('is-cancelled');
       const stage = STAGES[currentIdx] || STAGES[0];
-      stagePillEl.textContent = `● ${stage.label.toUpperCase()}`;
+      stagePillEl.textContent = `● ${stage.pill || stage.label.toUpperCase()}`;
 
       if (stage.key === 'delivered') {
         etaHeadingEl.textContent = 'Delivered ✓';
@@ -139,10 +158,11 @@
     }
 
     // Horizontal / Mobile Visual Stepper
+    const isAllComplete = !isCancelledOrRefunded && normalizedStatus === 'delivered';
     stepsEl.replaceChildren(...STAGES.map((stage, idx) => {
       const li = document.createElement('li');
-      const isDone = !isCancelledOrRefunded && idx < currentIdx;
-      const isCurrent = !isCancelledOrRefunded && idx === currentIdx;
+      const isDone = !isCancelledOrRefunded && (isAllComplete || idx < currentIdx);
+      const isCurrent = !isCancelledOrRefunded && !isAllComplete && idx === currentIdx;
       li.className = 'track-step' + (isDone ? ' is-done' : '') + (isCurrent ? ' is-current' : '');
       if (isCurrent) li.setAttribute('aria-current', 'step');
 
@@ -164,6 +184,7 @@
         const tm = document.createElement('div');
         tm.className = 'track-step-time';
         if (idx === 0) tm.textContent = formatDate(order.paidAt, true);
+        else if (isAllComplete && idx === STAGES.length - 1) tm.textContent = 'Delivered ' + formatDate(order.updatedAt || order.paidAt, true);
         else if (isCurrent) tm.textContent = 'Updated ' + formatDate(order.updatedAt || order.paidAt, true);
         else tm.textContent = 'Completed ✓';
         body.append(tm);
@@ -275,12 +296,19 @@
     }
   }
 
-  async function loadTracking() {
-    if (refreshBtn) {
+  let inFlight = false;
+  let hasRendered = false;
+
+  async function loadTracking(options = {}) {
+    const silent = Boolean(options?.silent);
+    if (inFlight) return;
+    inFlight = true;
+
+    if (!silent && refreshBtn) {
       refreshBtn.disabled = true;
       refreshBtn.classList.add('is-refreshing');
     }
-    if (fallbackRefreshBtn) fallbackRefreshBtn.disabled = true;
+    if (!silent && fallbackRefreshBtn) fallbackRefreshBtn.disabled = true;
 
     try {
       if (!orderId || !/^[a-f0-9]{64}$/.test(token)) {
@@ -290,7 +318,8 @@
         return;
       }
 
-      const response = await fetch('/api/order-tracking?orderId=' + encodeURIComponent(orderId), {
+      const response = await fetch('/api/order-tracking?orderId=' + encodeURIComponent(orderId) + '&_t=' + Date.now(), {
+        cache: 'no-store',
         headers: { 'X-Order-Tracking': token },
         signal: AbortSignal.timeout(8_000)
       });
@@ -305,22 +334,40 @@
 
       const order = await response.json();
       renderOrder(order);
+      hasRendered = true;
     } catch {
-      bannerEl.hidden = false;
-      dashboardEl.hidden = true;
-      statusMessage.textContent = 'Unable to load order status right now. Please try again.';
-      if (fallbackRefreshBtn) fallbackRefreshBtn.hidden = false;
+      if (!silent || !hasRendered) {
+        bannerEl.hidden = false;
+        dashboardEl.hidden = true;
+        statusMessage.textContent = 'Unable to load order status right now. Please try again.';
+        if (fallbackRefreshBtn) fallbackRefreshBtn.hidden = false;
+      }
     } finally {
-      if (refreshBtn) {
+      inFlight = false;
+      if (!silent && refreshBtn) {
         refreshBtn.disabled = false;
         refreshBtn.classList.remove('is-refreshing');
       }
-      if (fallbackRefreshBtn) fallbackRefreshBtn.disabled = false;
+      if (!silent && fallbackRefreshBtn) fallbackRefreshBtn.disabled = false;
     }
   }
 
-  refreshBtn?.addEventListener('click', loadTracking);
-  fallbackRefreshBtn?.addEventListener('click', loadTracking);
+  refreshBtn?.addEventListener('click', () => loadTracking({ silent: false }));
+  fallbackRefreshBtn?.addEventListener('click', () => loadTracking({ silent: false }));
+
+  // Auto-sync live status when switching back from Admin tab or browser cache, plus gentle polling
+  window.addEventListener('focus', () => {
+    if (document.visibilityState === 'visible') loadTracking({ silent: true });
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') loadTracking({ silent: true });
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) loadTracking({ silent: true });
+  });
+  setInterval(() => {
+    if (document.visibilityState === 'visible') loadTracking({ silent: true });
+  }, 10000);
 
   copyBtn?.addEventListener('click', async () => {
     try {
@@ -341,5 +388,5 @@
     copyBtn?.click();
   });
 
-  loadTracking();
+  loadTracking({ silent: false });
 })();

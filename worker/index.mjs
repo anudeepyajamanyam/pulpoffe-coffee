@@ -984,7 +984,11 @@ async function api(request, env, path) {
     const rows = await env.DB.prepare(
       'SELECT * FROM orders WHERE user_id = ? OR LOWER(customer_email) = LOWER(?) ORDER BY created_at DESC LIMIT 100'
     ).bind(user.id, user.email).all();
-    return json({ orders: (rows.results || []).map(formatOrder) });
+    const formattedOrders = await Promise.all((rows.results || []).map(async row => ({
+      ...formatOrder(row),
+      trackingToken: row.paid_at ? await orderToken(env, row.id, 'tracking') : null
+    })));
+    return json({ orders: formattedOrders }, 200, privateOrderHeaders);
   }
 
   if (path === '/api/order-tracking' && request.method === 'GET') {
@@ -1001,10 +1005,11 @@ async function api(request, env, path) {
     let items = [];
     try { items = JSON.parse(order.items_json || '[]'); } catch {}
     const destinationCity = [order.shipping_city, order.shipping_state].filter(Boolean).join(', ');
+    const normalizedFulfillment = String(order.fulfillment_status || 'pending').trim().toLowerCase();
     return json({
       orderId: order.id,
       paymentStatus: order.status,
-      fulfillmentStatus: order.fulfillment_status,
+      fulfillmentStatus: FULFILLMENT_STATUSES.has(normalizedFulfillment) ? normalizedFulfillment : 'pending',
       paidAt: order.paid_at,
       updatedAt: order.updated_at || order.paid_at,
       destinationCity,
@@ -1013,7 +1018,7 @@ async function api(request, env, path) {
       shipping: Number(((order.shipping_paise || 0) / 100).toFixed(2)),
       total: Number(((order.total_paise || 0) / 100).toFixed(2)),
       currency: order.currency || 'INR'
-    }, 200, privateOrderHeaders);
+    }, 200, { ...privateOrderHeaders, Pragma: 'no-cache', Expires: '0' });
   }
 
   if (path.startsWith('/api/orders/') && request.method === 'GET') {
@@ -1034,7 +1039,10 @@ async function api(request, env, path) {
     if (!env.DB?.prepare) return json({ error: 'Order service unavailable.' }, 503);
     const rows = await env.DB.prepare('SELECT * FROM orders ORDER BY created_at DESC LIMIT 200').all();
     const events = await env.DB.prepare('SELECT id, event_id, order_id, rzp_order_id, rzp_payment_id, event_type, source, processed_at FROM payment_events ORDER BY processed_at DESC LIMIT 100').all();
-    const formatted = (rows.results || []).map(formatOrder);
+    const formatted = await Promise.all((rows.results || []).map(async row => ({
+      ...formatOrder(row),
+      trackingToken: row.paid_at ? await orderToken(env, row.id, 'tracking') : null
+    })));
     let totalRevenue = 0, paidCount = 0, createdCount = 0, failedCount = 0, pendingFulfillmentCount = 0;
     const productTotals = new Map();
     for (const o of formatted) {
@@ -1135,7 +1143,7 @@ async function api(request, env, path) {
     const reqOrderId = decodeURIComponent(path.slice('/api/admin/orders/'.length));
     const payload = await readBody(request);
     if (payload.error) return payload.error;
-    const nextFulfillment = payload.value?.fulfillmentStatus;
+    const nextFulfillment = String(payload.value?.fulfillmentStatus || '').trim().toLowerCase();
     if (!FULFILLMENT_STATUSES.has(nextFulfillment)) {
       return json({ error: 'Choose a valid fulfillment status.' }, 400);
     }
