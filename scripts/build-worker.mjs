@@ -12,7 +12,7 @@ const assets = {};
 function collect(dir) {
   for (const entry of readdirSync(dir, { withFileTypes:true })) {
     const p=join(dir,entry.name), rel=relative(dist,p).replaceAll('\\','/');
-    if (rel === 'server' || rel.startsWith('server/') || rel === '.openai' || rel.startsWith('.openai/') || entry.isSymbolicLink()) continue;
+    if (rel === 'server' || rel.startsWith('server/') || rel === '.openai' || rel.startsWith('.openai/') || rel.endsWith('.mp4') || rel.endsWith('.webm') || entry.isSymbolicLink()) continue;
     if (entry.isDirectory()) collect(p);
     else if(entry.isFile()) assets['/'+rel]={type:types[extname(p).toLowerCase()]||'application/octet-stream',body:readFileSync(p).toString('base64')};
   }

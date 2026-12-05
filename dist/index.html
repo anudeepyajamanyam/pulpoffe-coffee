@@ -69,9 +69,13 @@
   </header>
 
   <main id="main-content" style="flex:1;display:flex;flex-direction:column">
-    <!-- SINGLE SCREEN HERO WITH REAL COFFEE BEAN FALL & MERGE -->
+    <!-- SINGLE SCREEN HERO WITH REAL COFFEE BEAN FALL, MERGE & ROTATION -->
     <section id="hero-stage-container" class="hero-stage-container">
-      <!-- Background Image Layer (Authentic Kodagu Roasted Beans) -->
+      <!-- Continuous Rotating Turntable Video of Roasted Beans -->
+      <video id="hero-video" class="hero-video-bg" muted loop playsinline preload="auto" aria-hidden="true">
+        <source src="media/videos/hero-video.mp4" type="video/mp4">
+      </video>
+      <!-- Background Image Layer (Authentic Kodagu Roasted Beans Still Frame) -->
       <div class="hero-bg-layer" id="hero-bg"></div>
       <!-- Left Vignette for Typography Legibility -->
       <div class="hero-bg-vignette"></div>
@@ -112,20 +116,6 @@
 
         <div class="hero-proof-bar">
           <div class="hero-proof-item">
-            <b>1,000 m</b>
-            <span>Elevation</span>
-          </div>
-          <div class="hero-proof-item">
-            <b>Shade-grown</b>
-            <span>Under a forest canopy</span>
-          </div>
-          <div class="hero-proof-item">
-            <b>Hand-harvested</b>
-            <span>Ripe cherries at peak sweetness</span>
-          </div>
-        </div>
-      </div>
-    </section>
             <b>1,000 m</b>
             <span>Elevation</span>
           </div>

@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync, mkdirSync, existsSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync, writeFileSync, createReadStream, statSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -66,6 +66,42 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, path: targetPath }));
       return;
+    }
+
+    // Stream video files with HTTP 206 Partial Content
+    const cleanUrl = (req.url || '/').split('?')[0];
+    if (cleanUrl.endsWith('.mp4') || cleanUrl.endsWith('.webm')) {
+      const filePath = join(root, 'dist', cleanUrl);
+      if (existsSync(filePath) && statSync(filePath).isFile()) {
+        const stat = statSync(filePath);
+        const fileSize = stat.size;
+        const range = req.headers.range;
+        const contentType = cleanUrl.endsWith('.mp4') ? 'video/mp4' : 'video/webm';
+
+        if (range) {
+          const parts = range.replace(/bytes=/, "").split("-");
+          const start = parseInt(parts[0], 10);
+          const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+          const chunksize = (end - start) + 1;
+          const file = createReadStream(filePath, { start, end });
+          res.writeHead(206, {
+            'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+            'Accept-Ranges': 'bytes',
+            'Content-Length': chunksize,
+            'Content-Type': contentType,
+          });
+          file.pipe(res);
+          return;
+        } else {
+          res.writeHead(200, {
+            'Content-Length': fileSize,
+            'Content-Type': contentType,
+            'Accept-Ranges': 'bytes',
+          });
+          createReadStream(filePath).pipe(res);
+          return;
+        }
+      }
     }
     const origin = `http://${req.headers.host || '127.0.0.1:' + port}`;
     const headers = new Headers();

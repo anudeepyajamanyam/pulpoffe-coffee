@@ -1,15 +1,19 @@
 /**
- * PULPOFFE — REAL COFFEE BEAN FALL & MERGE SEQUENCE
+ * PULPOFFE — REAL COFFEE BEAN FALL, MERGE & ROTATION SEQUENCE
  * 
- * Extracts exact geometry of the roasted bean in hero-poster-user.jpg
- * and animates a real photographic bean falling with gravitational physics,
- * landing with an impact bounce and shockwave ripple, then locking 100%
- * seamlessly into its twin position in the background photo.
+ * 1. Single authentic photographic bean falls with gravity physics,
+ *    impact bounce, and contact shockwave ripple.
+ * 2. Bean locks 100% seamlessly into its twin position on the bean heap.
+ * 3. Once settled, the background seamlessly transitions into the continuous
+ *    rotating turntable cinematography of roasted coffee beans.
+ * 4. Replay interaction smoothly resets the sequence anytime.
  */
 (()=>{
   const container = document.getElementById('hero-stage-container');
   const stage = document.getElementById('bean-landing-stage');
   const beanImg = document.getElementById('real-falling-bean');
+  const video = document.getElementById('hero-video');
+  const bgLayer = document.getElementById('hero-bg');
   const replayBtn = document.getElementById('replay-bean-btn');
   const menu = document.getElementById('menu-toggle');
   const drawer = document.getElementById('mobile-menu');
@@ -28,6 +32,7 @@
   let animTimeout1 = null;
   let animTimeout2 = null;
   let animTimeout3 = null;
+  let animTimeout4 = null;
 
   function updateBeanPosition() {
     const cw = container.clientWidth;
@@ -40,7 +45,7 @@
     let renderW, renderH, offsetX, offsetY;
 
     if (containerAspect > imgAspect) {
-      // Container is wider than the image: cover width, center vertically
+      // Container is wider than image aspect ratio: cover width, center vertically
       renderW = cw;
       renderH = cw / imgAspect;
       offsetX = 0;
@@ -64,63 +69,97 @@
     stage.style.height = `${Math.round(beanH)}px`;
   }
 
-  function runFallAnimation() {
+  function runFallAndRotateSequence() {
     clearTimeout(animTimeout1);
     clearTimeout(animTimeout2);
     clearTimeout(animTimeout3);
+    clearTimeout(animTimeout4);
 
-    // Reset all animation states
-    stage.classList.remove('dropping', 'rippling', 'settled');
+    // Reset video rotation state
+    if (video) {
+      video.classList.remove('playing');
+    }
+
+    // Reset still background and bean overlay
+    if (bgLayer) {
+      bgLayer.classList.remove('css-rotating', 'rotating-out');
+    }
+    stage.classList.remove('rotating-out', 'dropping', 'rippling', 'settled');
     void stage.offsetWidth; // Force CSS reflow
 
-    // Step 1: Initiate gravity fall
+    // Phase 1: Real photographic bean drops under gravity (120ms)
     animTimeout1 = setTimeout(() => {
       stage.classList.add('dropping');
     }, 120);
 
-    // Step 2: Impact shockwave ripple at moment of ground contact
+    // Phase 2: Ground impact, micro-bounce, and shockwave ripple (1000ms)
     animTimeout2 = setTimeout(() => {
       stage.classList.add('rippling');
     }, 1000);
 
-    // Step 3: Settle perfectly into the background photo
+    // Phase 3: Seamless pixel lock into the background image (1350ms)
     animTimeout3 = setTimeout(() => {
       stage.classList.add('settled');
     }, 1350);
+
+    // Phase 4: Smooth transition into continuous rotating coffee beans (1450ms)
+    animTimeout4 = setTimeout(() => {
+      if (video) {
+        try {
+          video.muted = true;
+          video.currentTime = 0;
+          const p = video.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              video.classList.add('playing');
+              if (bgLayer) bgLayer.classList.add('rotating-out');
+              stage.classList.add('rotating-out');
+            }).catch(() => {
+              if (bgLayer) bgLayer.classList.add('css-rotating');
+            });
+          } else {
+            video.classList.add('playing');
+            if (bgLayer) bgLayer.classList.add('rotating-out');
+            stage.classList.add('rotating-out');
+          }
+        } catch (e) {
+          if (bgLayer) bgLayer.classList.add('css-rotating');
+        }
+      } else if (bgLayer) {
+        bgLayer.classList.add('css-rotating');
+      }
+    }, 1450);
   }
 
-  // Recalculate on window resize
+  // Recalculate bean geometry on window resize
   window.addEventListener('resize', updateBeanPosition, { passive: true });
   updateBeanPosition();
 
-  // Run on page load
-  if (document.readyState === 'complete') {
-    runFallAnimation();
-  } else {
-    window.addEventListener('load', () => {
+  // Start sequence once DOM/layout is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
       updateBeanPosition();
-      runFallAnimation();
-    });
+      runFallAndRotateSequence();
+    }, { once: true });
+  } else {
+    runFallAndRotateSequence();
   }
 
-  // Also initial kick
-  runFallAnimation();
-
-  // Replay button listener
+  // Replay drop button
   if (replayBtn) {
     replayBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      runFallAnimation();
+      runFallAndRotateSequence();
     });
   }
 
-  // Clicking on background coffee bean field replays the drop
+  // Clicking on background coffee bean field replays the sequence
   container.addEventListener('click', (e) => {
     if (e.target.closest('a') || e.target.closest('button')) return;
-    runFallAnimation();
+    runFallAndRotateSequence();
   });
 
-  // Mobile drawer navigation toggle
+  // Mobile navigation drawer toggle
   if (menu && drawer) {
     menu.addEventListener('click', () => {
       const open = menu.getAttribute('aria-expanded') === 'true';
