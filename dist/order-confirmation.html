@@ -429,28 +429,46 @@
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
 
-    // Load order data from URL or localStorage
-    (function initReceipt() {
+    // Load order data from backend API first, falling back to localStorage
+    (async function initReceipt() {
       const urlParams = new URLSearchParams(window.location.search);
       const reqId = urlParams.get('orderId');
 
       let order = null;
-      try {
-        const latest = localStorage.getItem('pulpoffe_latest_order');
-        if (latest) {
-          const parsed = JSON.parse(latest);
-          if (!reqId || parsed.orderId === reqId) order = parsed;
-        }
-        if (!order) {
-          const list = JSON.parse(localStorage.getItem('pulpoffe_orders_v1') || '[]');
-          if (reqId) {
-            order = list.find(o => o.orderId === reqId);
-          } else if (list.length > 0) {
-            order = list[0];
+      if (reqId) {
+        try {
+          const r = await fetch('/api/orders/' + encodeURIComponent(reqId));
+          if (r.ok) {
+            const data = await r.json();
+            if (data?.order) {
+              order = {
+                ...data.order,
+                paymentId: data.order.rzpPaymentId || data.order.paymentId,
+                date: data.order.paidAt || data.order.createdAt
+              };
+            }
           }
+        } catch {}
+      }
+
+      if (!order) {
+        try {
+          const latest = localStorage.getItem('pulpoffe_latest_order');
+          if (latest) {
+            const parsed = JSON.parse(latest);
+            if (!reqId || parsed.orderId === reqId) order = parsed;
+          }
+          if (!order) {
+            const list = JSON.parse(localStorage.getItem('pulpoffe_orders_v1') || '[]');
+            if (reqId) {
+              order = list.find(o => o.orderId === reqId);
+            } else if (list.length > 0) {
+              order = list[0];
+            }
+          }
+        } catch (e) {
+          console.error('Error loading order:', e);
         }
-      } catch (e) {
-        console.error('Error loading order:', e);
       }
 
       // Fallback demo order if visited directly without state

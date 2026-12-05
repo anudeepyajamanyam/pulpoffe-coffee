@@ -254,24 +254,46 @@
       } catch {}
     }
 
+    let idempotencyKey = '';
     try {
-      let orderRes = null;
-      try {
-        const r = await fetch('/api/orders/create', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ customer, shippingAddress, items, subtotal, shipping, grandTotal })
-        });
-        if (r.ok) orderRes = await r.json();
-      } catch {}
+      idempotencyKey = sessionStorage.getItem('pulpoffe_checkout_idem_key') || '';
+      if (!idempotencyKey) {
+        idempotencyKey = 'idem_' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+        sessionStorage.setItem('pulpoffe_checkout_idem_key', idempotencyKey);
+      }
+    } catch {
+      idempotencyKey = 'idem_' + Date.now().toString(36);
+    }
 
-      const orderId = orderRes?.orderId || ('PLF-' + Date.now().toString().slice(-6));
-      const rzpOrderId = orderRes?.rzpOrderId || ('order_demo_' + Math.random().toString(36).substring(2, 9));
+    try {
+      const r = await fetch('/api/orders/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey
+        },
+        body: JSON.stringify({
+          customer,
+          shippingAddress,
+          pincode: pinVal,
+          city: $('#step-city').value.trim(),
+          state: $('#step-state').value.trim(),
+          items,
+          idempotencyKey
+        })
+      });
+      const orderRes = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        throw new Error(orderRes?.error || 'Could not create order.');
+      }
+
+      const orderId = orderRes.orderId;
+      const rzpOrderId = orderRes.rzpOrderId;
 
       const options = {
-        key: orderRes?.key || 'rzp_test_PulpoffeDemoKey',
-        amount: Math.round(grandTotal * 100),
-        currency: 'INR',
+        key: orderRes.key,
+        amount: orderRes.amount || Math.round(grandTotal * 100),
+        currency: orderRes.currency || 'INR',
         name: 'Pulpoffe Coffee',
         description: `Artisanal Coffee Order #${orderId}`,
         image: 'brand/pulpoffe-gold.svg',
@@ -284,22 +306,48 @@
         theme: { color: '#c9a56b' },
         handler: async function (response) {
           if (statusMsg) {
+            statusMsg.style.color = 'var(--accent)';
+            statusMsg.textContent = 'Verifying payment signature with Pulpoffe…';
+          }
+
+          const verifyRes = await fetch('/api/orders/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              orderId,
+              razorpay_order_id: response.razorpay_order_id || rzpOrderId,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature || ''
+            })
+          });
+          const verifyData = await verifyRes.json().catch(() => ({}));
+          if (!verifyRes.ok || !verifyData.verified) {
+            if (statusMsg) {
+              statusMsg.style.color = '#c0392b';
+              statusMsg.textContent = verifyData?.error || 'Payment verification failed. Contact support with your payment ID.';
+            }
+            if (payBtn) payBtn.disabled = false;
+            return;
+          }
+
+          if (statusMsg) {
             statusMsg.style.color = '#2E7D32';
             statusMsg.textContent = 'Payment verified! Packing your Kodagu coffee…';
           }
 
           const fullOrder = {
             orderId,
-            paymentId: response.razorpay_payment_id || 'pay_test_' + Date.now().toString(36),
-            date: new Date().toISOString(),
+            rzpOrderId,
+            paymentId: response.razorpay_payment_id,
+            date: verifyData.order?.paidAt || new Date().toISOString(),
             customer,
             address: shippingAddress,
             shippingAddress,
             items,
-            subtotal,
-            tax: Math.round((subtotal * 5 / 105) * 100) / 100,
-            shipping,
-            total: grandTotal
+            subtotal: verifyData.order?.subtotal ?? subtotal,
+            tax: Math.round(((verifyData.order?.subtotal ?? subtotal) * 5 / 105) * 100) / 100,
+            shipping: verifyData.order?.shipping ?? shipping,
+            total: verifyData.order?.total ?? grandTotal
           };
 
           try {
@@ -307,6 +355,7 @@
             orders.unshift(fullOrder);
             localStorage.setItem('pulpoffe_orders_v1', JSON.stringify(orders));
             localStorage.setItem('pulpoffe_latest_order', JSON.stringify(fullOrder));
+            sessionStorage.removeItem('pulpoffe_checkout_idem_key');
           } catch (e) {
             console.error(e);
           }
@@ -324,7 +373,10 @@
         modal: {
           ondismiss: function () {
             if (payBtn) payBtn.disabled = false;
-            if (statusMsg) statusMsg.textContent = 'Payment cancelled. Your details are saved.';
+            if (statusMsg) {
+              statusMsg.style.color = 'var(--accent)';
+              statusMsg.textContent = 'Payment cancelled. Your details are saved.';
+            }
           }
         }
       };
@@ -336,16 +388,26 @@
           statusMsg.textContent = 'Processing secure payment via Razorpay Sandbox…';
         }
         setTimeout(() => {
-          options.handler({ razorpay_payment_id: 'pay_test_' + Math.random().toString(36).substring(2, 10) });
+          options.handler({
+            razorpay_order_id: rzpOrderId,
+            razorpay_payment_id: 'pay_test_' + Math.random().toString(36).substring(2, 10)
+          });
         }, 800);
       } else {
         const rzp = new window.Razorpay(options);
+        rzp.on('payment.failed', function (resp) {
+          if (statusMsg) {
+            statusMsg.style.color = '#c0392b';
+            statusMsg.textContent = resp?.error?.description || 'Payment failed. Please try another method.';
+          }
+          if (payBtn) payBtn.disabled = false;
+        });
         rzp.open();
       }
     } catch (err) {
       if (statusMsg) {
         statusMsg.style.color = '#c0392b';
-        statusMsg.textContent = 'Error initiating payment. Please try again.';
+        statusMsg.textContent = err?.message || 'Error initiating payment. Please try again.';
       }
       if (payBtn) payBtn.disabled = false;
     }

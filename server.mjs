@@ -23,6 +23,21 @@ class SQLiteD1 {
 }
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
+
+// Load .env for local development without overriding existing process.env vars
+const envFile = join(root, '.env');
+if (existsSync(envFile)) {
+  for (const rawLine of readFileSync(envFile, 'utf8').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const k = line.slice(0, eq).trim();
+    const v = line.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+    if (!(k in process.env)) process.env[k] = v;
+  }
+}
+
 const dataDir = join(root, '.data');
 mkdirSync(dataDir, { recursive: true });
 
@@ -41,6 +56,9 @@ if (!db.prepare("PRAGMA table_info(products)").all().some(c => c.name === 'image
 if (!db.prepare("SELECT name FROM sqlite_master WHERE name='users'").get()) {
   db.exec(readFileSync(join(root, 'drizzle/0003_auth.sql'), 'utf8'));
 }
+if (!db.prepare("SELECT name FROM sqlite_master WHERE name='orders'").get()) {
+  db.exec(readFileSync(join(root, 'drizzle/0004_orders.sql'), 'utf8'));
+}
 
 // Import worker
 const { default: worker } = await import(pathToFileURL(join(root, 'dist/server/index.js')).href);
@@ -48,7 +66,10 @@ const { default: worker } = await import(pathToFileURL(join(root, 'dist/server/i
 const env = {
   DB: new SQLiteD1(db),
   ADMIN_EMAILS: process.env.ADMIN_EMAILS || 'admin@pulpoffe.com',
-  SIGNING_SECRET: process.env.SIGNING_SECRET || 'pulpoffe-secret-key-32-chars-minimum'
+  SIGNING_SECRET: process.env.SIGNING_SECRET || 'pulpoffe-secret-key-32-chars-minimum',
+  RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID || '',
+  RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET || '',
+  RAZORPAY_WEBHOOK_SECRET: process.env.RAZORPAY_WEBHOOK_SECRET || ''
 };
 
 const port = process.env.PORT || 3000;
