@@ -519,12 +519,17 @@ if (isAccount) {
   const submitBtn = $('#auth-submit');
   const authFeedback = $('#auth-feedback');
 
+  const emailDivider = $('#auth-email-divider');
+  const regNameInput = $('#reg-name');
+  const regPassInput = $('#reg-pass');
+
   document.querySelectorAll('.auth-tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       authMode = btn.dataset.authMode;
       document.querySelectorAll('.auth-tab-btn').forEach(b => {
         const active = b === btn;
         b.setAttribute('aria-pressed', String(active));
+        b.classList.toggle('is-active', active);
         if (active) {
           b.classList.remove('outline');
           b.classList.add('gold');
@@ -534,7 +539,13 @@ if (isAccount) {
         }
       });
       if (authMode === 'register') {
-        if (nameField) nameField.style.display = 'flex';
+        if (nameField) {
+          nameField.hidden = false;
+          nameField.style.display = '';
+        }
+        if (regNameInput) regNameInput.required = true;
+        if (regPassInput) regPassInput.setAttribute('autocomplete', 'new-password');
+        if (emailDivider) emailDivider.textContent = 'OR CREATE ACCOUNT WITH EMAIL';
         if (authTitle) authTitle.textContent = 'Create an account';
         if (authDesc) authDesc.textContent = 'Sign up to submit enquiries and view your blend history.';
         if (submitBtn) {
@@ -543,7 +554,13 @@ if (isAccount) {
           else submitBtn.textContent = 'Create Account →';
         }
       } else {
-        if (nameField) nameField.style.display = 'none';
+        if (nameField) {
+          nameField.hidden = true;
+          nameField.style.display = 'none';
+        }
+        if (regNameInput) regNameInput.required = false;
+        if (regPassInput) regPassInput.setAttribute('autocomplete', 'current-password');
+        if (emailDivider) emailDivider.textContent = 'OR SIGN IN WITH EMAIL';
         if (authTitle) authTitle.textContent = 'Sign in to Pulpoffe';
         if (authDesc) authDesc.textContent = 'Access your coffee enquiries and blend preferences.';
         if (submitBtn) {

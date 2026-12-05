@@ -70,6 +70,22 @@
         text-align: center;
         padding: 28px 20px;
       }
+      .receipt-footer-grid {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 24px !important;
+      }
+    }
+    @media (max-width: 540px) {
+      .info-row {
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .info-val {
+        word-break: break-word;
+      }
+      .receipt-footer-grid {
+        grid-template-columns: 1fr !important;
+      }
     }
     .receipt-card {
       background: #FFFFFF;
@@ -403,7 +419,7 @@
 
   <!-- FOOTER -->
   <footer>
-    <div class="w" style="display:grid;grid-template-columns:repeat(4,1fr);gap:32px;padding:48px 0 24px;border-bottom:1px solid rgba(255,255,255,0.12)">
+    <div class="w receipt-footer-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:32px;padding:48px 0 24px;border-bottom:1px solid rgba(255,255,255,0.12)">
       <div>
         <div style="font-family:var(--disp);font-size:1.15rem;font-weight:700;letter-spacing:0.18em;color:#FFFFFF;margin-bottom:8px">P U L P O F F E</div>
         <p style="font-size:0.88rem;color:#A89F91;line-height:1.6;margin:0">Purely grown. Honestly brewed. Single-origin instant coffee from high-altitude Kodagu estates, Karnataka.</p>

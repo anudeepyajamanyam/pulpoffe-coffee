@@ -1949,6 +1949,9 @@ button.added,
   flex-direction: column !important;
   gap: 4px !important;
 }
+.checkout-form-group[hidden] {
+  display: none !important;
+}
 
 .checkout-form-group label {
   font-size: 0.78rem !important;
@@ -2216,5 +2219,91 @@ button.added,
   .product-gallery-sticky {
     position: static;
     padding: 24px;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   MOBILE PHONE RESPONSIVENESS (<= 760px & <= 540px)
+   ══════════════════════════════════════════════════════════════════ */
+html, body {
+  overflow-x: clip;
+}
+
+@media (max-width: 760px) {
+  /* Collapse cart, contact, admin, modal & inline 2-3 col grids on phones */
+  #cart-page-active,
+  #enquiry-form > div[style*="grid-template-columns"],
+  #online-checkout-form > div[style*="grid-template-columns"],
+  #admin-inbox-list,
+  #cupping-dialog > div {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+  #cart-page-active > div[style*="position:sticky"] {
+    position: static !important;
+  }
+  #cupping-dialog {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    margin: auto !important;
+  }
+  #cupping-dialog > div > div:first-child {
+    border-right: none !important;
+    border-bottom: 1px solid var(--line) !important;
+    padding: 22px 18px !important;
+  }
+  #cupping-dialog > div > div:last-child {
+    padding: 20px 18px !important;
+  }
+  .cart-item-row {
+    flex-wrap: wrap !important;
+  }
+}
+
+@media (max-width: 540px) {
+  .w {
+    padding: 0 16px !important;
+  }
+  header .w {
+    height: 64px !important;
+    padding: 0 14px !important;
+    gap: 8px !important;
+  }
+  .logo {
+    font-size: 1.04rem !important;
+    letter-spacing: 0.08em !important;
+    gap: 7px !important;
+  }
+  .logo img {
+    height: 30px !important;
+    width: auto !important;
+  }
+  .logo small {
+    display: none !important;
+  }
+  header .user-btn {
+    padding: 5px 10px !important;
+    font-size: 0.76rem !important;
+    gap: 5px !important;
+  }
+  header .bk {
+    font-size: 0.8rem !important;
+    gap: 5px !important;
+  }
+  header .bk b {
+    width: 22px !important;
+    height: 22px !important;
+    font-size: 0.7rem !important;
+  }
+  .shop-toolbar {
+    top: 64px !important;
+  }
+  footer .w {
+    grid-template-columns: 1fr !important;
+    gap: 24px !important;
+  }
+  #basket-dialog[open] {
+    width: 100vw !important;
+    max-width: 100vw !important;
   }
 }

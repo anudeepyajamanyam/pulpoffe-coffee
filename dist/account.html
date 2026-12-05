@@ -9,6 +9,58 @@
   <link rel="stylesheet" href="brand/v2-tokens.css">
   <link rel="stylesheet" href="feedback.css">
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    .account-auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--alt);
+      padding: 4px;
+      border-radius: 6px;
+      margin-bottom: 22px;
+    }
+    .account-auth-tabs .auth-tab-btn {
+      padding: 9px 10px !important;
+      border: none !important;
+      border-radius: 4px !important;
+      font-size: 0.88rem !important;
+      font-weight: 500 !important;
+      cursor: pointer !important;
+      background: transparent !important;
+      color: var(--muted) !important;
+      box-shadow: none !important;
+      transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .account-auth-tabs .auth-tab-btn.is-active,
+    .account-auth-tabs .auth-tab-btn[aria-pressed="true"] {
+      background: var(--bg) !important;
+      color: var(--ink) !important;
+      font-weight: 600 !important;
+      box-shadow: 0 1px 4px rgba(61,43,31,0.12) !important;
+    }
+    .account-section-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 720px) {
+      .account-section-grid {
+        grid-template-columns: 1fr !important;
+      }
+      .account-portal-actions {
+        width: 100%;
+        flex-wrap: wrap;
+      }
+      .account-card-pad {
+        padding: 22px 18px !important;
+      }
+      .account-card-head {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 10px;
+      }
+    }
+  </style>
 </head>
 <body class="account-page-body">
   <a class="skip-link" href="#main-content" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden">Skip to main content</a>
@@ -70,9 +122,9 @@
   <main id="main-content" style="max-width:960px;margin:44px auto 70px;padding:0 20px">
     <!-- LOGGED OUT: Clean Authentication Box -->
     <div id="account-auth" style="max-width:480px;margin:0 auto">
-      <div class="card" style="padding:36px 32px;box-shadow:0 8px 30px rgba(0,0,0,0.04);border-radius:12px">
+      <div class="card account-card-pad" style="padding:36px 32px;box-shadow:0 8px 30px rgba(0,0,0,0.04);border-radius:12px">
         <div style="text-align:center;margin-bottom:24px">
-          <img src="brand/pulpoffe-dark.svg" alt="Pulpoffe" width="36" height="46" style="height:44px;width:auto;margin-bottom:12px">
+          <img src="brand/pulpoffe-dark.svg" alt="Pulpoffe" width="36" height="46" style="height:44px;width:auto;margin:0 auto 12px">
           <h1 id="auth-title" style="font-family:var(--disp);font-size:1.75rem;margin:0 0 6px;color:var(--ink)">Welcome to Pulpoffe</h1>
           <p id="auth-desc" style="color:var(--muted);font-size:0.9rem;margin:0">Sign in to track your Kodagu roasts, order history, and saved addresses.</p>
         </div>
@@ -88,16 +140,16 @@
           <span>Continue with Google</span>
         </button>
 
-        <div class="popover-divider" style="margin-bottom:20px"><span style="color:var(--muted)">OR SIGN IN WITH EMAIL</span></div>
+        <div class="popover-divider" style="margin-bottom:20px"><span id="auth-email-divider" style="color:var(--muted)">OR SIGN IN WITH EMAIL</span></div>
 
         <!-- Mode Toggle -->
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--alt);padding:4px;border-radius:6px;margin-bottom:22px" role="group" aria-label="Authentication type">
-          <button type="button" class="auth-tab-btn" data-auth-mode="login" style="padding:8px;border:none;border-radius:4px;font-size:0.88rem;font-weight:600;cursor:pointer;background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,0.06)">Sign In</button>
-          <button type="button" class="auth-tab-btn" data-auth-mode="register" style="padding:8px;border:none;border-radius:4px;font-size:0.88rem;font-weight:500;cursor:pointer;background:transparent;color:var(--muted)">Create Account</button>
+        <div class="account-auth-tabs" role="group" aria-label="Authentication type">
+          <button type="button" class="auth-tab-btn is-active" data-auth-mode="login" aria-pressed="true">Sign In</button>
+          <button type="button" class="auth-tab-btn" data-auth-mode="register" aria-pressed="false">Create Account</button>
         </div>
 
         <form id="auth-form" style="display:flex;flex-direction:column;gap:14px">
-          <div id="auth-name-field" class="checkout-form-group" style="display:none">
+          <div id="auth-name-field" class="checkout-form-group" hidden>
             <label for="reg-name">Full Name *</label>
             <input type="text" id="reg-name" name="name" placeholder="Aarav Sharma">
           </div>
@@ -131,17 +183,17 @@
     <!-- LOGGED IN: Executive Customer Portal -->
     <div id="account-content" hidden>
       <!-- Profile Header Card -->
-      <div class="card" style="padding:28px 32px;margin-bottom:28px;border-radius:12px">
+      <div class="card account-card-pad" style="padding:28px 32px;margin-bottom:28px;border-radius:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:18px">
           <div style="display:flex;align-items:center;gap:16px">
-            <div id="user-avatar-badge" style="width:52px;height:52px;border-radius:50%;background:var(--honey);color:#1C130E;font-size:1.25rem;font-weight:700;display:flex;align-items:center;justify-content:center;font-family:var(--disp)">AS</div>
+            <div id="user-avatar-badge" style="width:52px;height:52px;border-radius:50%;background:var(--honey);color:#1C130E;font-size:1.25rem;font-weight:700;display:flex;align-items:center;justify-content:center;font-family:var(--disp);flex-shrink:0">AS</div>
             <div>
               <span class="eye">Customer Account</span>
               <h1 id="account-name" style="margin:2px 0 4px;font-size:1.6rem;font-family:var(--disp)"></h1>
-              <span id="account-email" style="font-size:0.88rem;color:var(--muted)"></span>
+              <span id="account-email" style="font-size:0.88rem;color:var(--muted);word-break:break-word"></span>
             </div>
           </div>
-          <div style="display:flex;align-items:center;gap:12px">
+          <div class="account-portal-actions" style="display:flex;align-items:center;gap:12px">
             <a class="btn s" href="shop.html">Order Coffees →</a>
             <a id="admin-entry" class="btn s" href="admin.html" hidden style="border-color:var(--accent);color:var(--accent)">Admin Dashboard ↗</a>
             <button type="button" id="signout-btn" class="btn s" style="color:#c0392b;border-color:rgba(192,57,43,0.3)">Sign Out</button>
@@ -150,27 +202,27 @@
       </div>
 
       <!-- Recent Orders & Shipments -->
-      <div class="card" style="padding:28px 32px;margin-bottom:28px;border-radius:12px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:14px">
+      <div class="card account-card-pad" style="padding:28px 32px;margin-bottom:28px;border-radius:12px">
+        <div class="account-card-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:14px">
           <div>
             <h2 style="font-family:var(--disp);font-size:1.35rem;margin:0 0 2px;color:var(--ink)">Recent Orders &amp; Shipments</h2>
             <span style="font-size:0.82rem;color:var(--muted)">Track direct dispatches from our Kodagu estate to your doorstep.</span>
           </div>
           <a href="shop.html" style="font-size:0.85rem;color:var(--accent);text-decoration:none;font-weight:500">+ Place New Order</a>
         </div>
-        <div id="customer-orders" style="display:grid;grid-template-columns:1fr 1fr;gap:18px" aria-live="polite"></div>
+        <div id="customer-orders" class="account-section-grid" aria-live="polite"></div>
       </div>
 
       <!-- B2B Enquiries & Custom Blends -->
-      <div class="card" style="padding:28px 32px;border-radius:12px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:14px">
+      <div class="card account-card-pad" style="padding:28px 32px;border-radius:12px">
+        <div class="account-card-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:14px">
           <div>
             <h2 style="font-family:var(--disp);font-size:1.35rem;margin:0 0 2px;color:var(--ink)">B2B Enquiries &amp; Blend Briefs</h2>
             <span style="font-size:0.82rem;color:var(--muted)">Custom institutional roasts, café supply quotes, and export requests.</span>
           </div>
           <a href="contact.html?type=b2b" style="font-size:0.85rem;color:var(--accent);text-decoration:none;font-weight:500">Request New Quote →</a>
         </div>
-        <div id="customer-requests" style="display:grid;grid-template-columns:1fr 1fr;gap:18px" aria-live="polite"></div>
+        <div id="customer-requests" class="account-section-grid" aria-live="polite"></div>
       </div>
     </div>
 
