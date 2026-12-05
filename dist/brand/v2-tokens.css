@@ -2089,24 +2089,32 @@ button.added,
   }
 }
 
-/* ─── Persistent Card Quantity Controller (Add to Basket + Remove) ─── */
+/* ─── Persistent Card Quantity Controller (Clean Stepper + Remove) ─── */
 .card-action-wrap {
   width: 100% !important;
   margin-top: 4px !important;
 }
 
-.card-qty-controller {
+.card-qty-row {
   display: flex !important;
   align-items: center !important;
-  justify-content: space-between !important;
-  background: #2E7D32 !important;
-  border: 1px solid #2E7D32 !important;
-  border-radius: 6px !important;
-  padding: 4px 8px !important;
-  color: #FFFFFF !important;
+  gap: 8px !important;
   width: 100% !important;
-  box-shadow: 0 4px 12px rgba(46, 125, 50, 0.25) !important;
-  animation: qtyCtrlFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  animation: qtyCtrlFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.card-qty-controller {
+  flex: 1 !important;
+  display: grid !important;
+  grid-template-columns: 36px 1fr 36px !important;
+  align-items: center !important;
+  background: #1C4A22 !important;
+  border: 1px solid #1C4A22 !important;
+  border-radius: 8px !important;
+  height: 40px !important;
+  padding: 3px !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(28, 74, 34, 0.16) !important;
 }
 
 @keyframes qtyCtrlFadeIn {
@@ -2117,48 +2125,64 @@ button.added,
 .card-qty-controller .qty-btn {
   width: 32px !important;
   height: 32px !important;
-  background: rgba(255, 255, 255, 0.2) !important;
+  background: rgba(255, 255, 255, 0.16) !important;
   border: none !important;
-  border-radius: 4px !important;
+  border-radius: 6px !important;
   color: #FFFFFF !important;
-  font-size: 1.15rem !important;
+  font-size: 1.1rem !important;
   font-weight: 700 !important;
   cursor: pointer !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  transition: all 0.15s ease !important;
+  transition: background 0.15s ease, transform 0.15s ease !important;
   padding: 0 !important;
+  justify-self: center !important;
 }
 .card-qty-controller .qty-btn:hover {
-  background: rgba(255, 255, 255, 0.38) !important;
-  transform: scale(1.06) !important;
+  background: rgba(255, 255, 255, 0.32) !important;
 }
 
 .card-qty-controller .qty-display {
-  font-size: 0.88rem !important;
-  font-weight: 600 !important;
+  font-size: 0.92rem !important;
+  font-weight: 700 !important;
   color: #FFFFFF !important;
-  padding: 0 6px !important;
+  text-align: center !important;
   white-space: nowrap !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 4px !important;
 }
 
-.card-qty-controller .qty-remove-btn {
-  background: none !important;
-  border: none !important;
-  color: rgba(255, 255, 255, 0.85) !important;
-  font-size: 0.78rem !important;
-  text-decoration: underline !important;
+.card-qty-row .qty-remove-btn {
+  width: 40px !important;
+  height: 40px !important;
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #FFF6F6 !important;
+  border: 1px solid rgba(185, 56, 41, 0.28) !important;
+  border-radius: 8px !important;
+  color: #B93829 !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
   cursor: pointer !important;
-  padding: 4px 8px !important;
-  white-space: nowrap !important;
-  transition: color 0.15s ease !important;
+  padding: 0 !important;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
 }
-.card-qty-controller .qty-remove-btn:hover {
-  color: #FFFFFF !important;
+.card-qty-row .qty-remove-btn:hover {
+  background: #FDE8E8 !important;
+  border-color: #B93829 !important;
+  color: #8F1D14 !important;
+}
+
+@media (max-width: 540px) {
+  .basket-toast {
+    left: 14px !important;
+    right: 14px !important;
+    bottom: 14px !important;
+    justify-content: space-between !important;
+    padding: 12px 14px !important;
+    font-size: 0.86rem !important;
+  }
 }
 
 /* ─── Dedicated Product View Page Styles (product.html) ─── */

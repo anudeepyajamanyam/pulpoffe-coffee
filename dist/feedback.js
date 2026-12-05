@@ -84,14 +84,11 @@
   });
 
 // Universal Mobile Menu Toggle (for pages without page-specific JS handling)
-// Defer so page scripts like app.js can register their own handlers first
-window.addEventListener('DOMContentLoaded', () => {
+function initMobileNavToggle() {
   const toggle = document.getElementById('menu-toggle');
   const drawer = document.getElementById('mobile-menu');
   if (!toggle || !drawer) return;
 
-  // Check if app.js or similar already attached a listener (index.html)
-  // We use a flag to avoid double-binding
   if (toggle._pulpoffeNavBound) return;
   toggle._pulpoffeNavBound = true;
 
@@ -99,6 +96,8 @@ window.addEventListener('DOMContentLoaded', () => {
     const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
     toggle.setAttribute('aria-expanded', String(!isExpanded));
     drawer.hidden = isExpanded;
+    const userDropdown = document.getElementById('header-user-dropdown');
+    if (!isExpanded && userDropdown) userDropdown.hidden = true;
   });
 
   drawer.querySelectorAll('a').forEach(link => {
@@ -121,7 +120,14 @@ window.addEventListener('DOMContentLoaded', () => {
       drawer.hidden = true;
     }
   });
-});
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', initMobileNavToggle);
+} else {
+  // Defer a microtask so synchronous sibling page scripts can run if loaded right after feedback.js
+  queueMicrotask(initMobileNavToggle);
+}
 
 
 // ─── Universal Header User Profile & Google 1-Click Login ───

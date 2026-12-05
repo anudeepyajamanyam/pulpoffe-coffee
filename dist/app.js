@@ -8,9 +8,9 @@ const $=s=>document.querySelector(s);
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 $('#year').textContent=new Date().getFullYear();
 const menu=$('#menu-toggle');
-menu._pulpoffeNavBound=true;menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')==='true';menu.setAttribute('aria-expanded',String(!open));$('#mobile-menu').hidden=open;});
+if(menu&&!menu._pulpoffeNavBound){menu._pulpoffeNavBound=true;menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')==='true';menu.setAttribute('aria-expanded',String(!open));$('#mobile-menu').hidden=open;});
 $('#mobile-menu').addEventListener('click',e=>{if(e.target.closest('a')){menu.setAttribute('aria-expanded','false');$('#mobile-menu').hidden=true;}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){menu.setAttribute('aria-expanded','false');$('#mobile-menu').hidden=true;}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){menu.setAttribute('aria-expanded','false');$('#mobile-menu').hidden=true;}});}
 const dialog=$('#coffee-dialog');
 let lastCoffeeTrigger;
 document.querySelectorAll('[data-coffee]').forEach(b=>b.addEventListener('click',()=>{const type=b.dataset.coffee,c=coffees[type];lastCoffeeTrigger=b;$('#dialog-kicker').textContent=c.kicker;$('#dialog-title').innerHTML=c.title;$('#dialog-description').textContent=c.description;$('#dialog-image').src=`assets/${type}.webp`;$('#dialog-image').alt=`Illustrative ${type} coffee scene`;$('#dialog-variants').replaceChildren();Object.entries(c.variants).forEach(([name,detail])=>{const wrap=document.createElement('div'),strong=document.createElement('strong'),p=document.createElement('p');strong.textContent=name;p.textContent=detail;wrap.append(strong,p);$('#dialog-variants').append(wrap);});dialog.showModal();document.body.style.overflow='hidden';}));

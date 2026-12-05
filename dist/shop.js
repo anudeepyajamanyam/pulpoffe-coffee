@@ -466,11 +466,11 @@ let basketTrigger;
 
 document.querySelectorAll('.basket-open').forEach(b => b.addEventListener('click', () => {
   basketTrigger = b;
-  renderBasket();
   if (dialog) {
     dialog.showModal();
     document.body.style.overflow = 'hidden';
   }
+  renderBasket();
 }));
 
 function close() {
@@ -478,11 +478,18 @@ function close() {
     dialog.close();
     document.body.style.overflow = '';
     basketTrigger?.focus();
+    const totals = getBasketTotals();
+    syncFloatingBasketBar(totals.count, totals.subtotal);
   }
 }
 
 $('.basket-close')?.addEventListener('click', close);
 dialog?.addEventListener('cancel', () => { document.body.style.overflow = ''; });
+dialog?.addEventListener('close', () => {
+  document.body.style.overflow = '';
+  const totals = getBasketTotals();
+  syncFloatingBasketBar(totals.count, totals.subtotal);
+});
 dialog?.addEventListener('click', e => {
   if (e.target === dialog) {
     const r = dialog.getBoundingClientRect();
@@ -551,10 +558,13 @@ function renderBasket() {
   }
 
   let subtotal = 0;
+  let totalQty = 0;
   for (const [id, n] of entries) {
+    totalQty += Number(n || 0);
     const item = resolveProduct(id);
     if (item && item.price) subtotal += item.price * n;
   }
+  if (typeof syncFloatingBasketBar === 'function') syncFloatingBasketBar(totalQty, subtotal);
   const threshold = storeConfig.freeShippingThreshold;
   const fee = storeConfig.shippingFee;
   const shipping = subtotal > 0 ? (subtotal >= threshold ? 0 : fee) : 0;
@@ -763,31 +773,72 @@ function renderBasket() {
   }
 }
 
-function toast(productOrVariant) {
+function renderFloatingBasketBar(htmlText) {
   const el = $('.basket-toast');
   if (!el) return;
+  if ($('#cart-page-items-list') || $('#basket-dialog')?.open) {
+    el.classList.remove('visible');
+    return;
+  }
   el.replaceChildren();
-
-  const name = typeof productOrVariant === 'string' ? productOrVariant : (productOrVariant.name || 'Coffee');
-  const rawPack = typeof productOrVariant === 'object' ? (productOrVariant.pack || '') : '';
-  const packShort = rawPack.replace(/\s*pack$/i, '').trim();
-  const pack = rawPack && !name.includes(rawPack) && (!packShort || !name.includes(packShort)) ? ` (${rawPack})` : '';
-
   const msg = document.createElement('span');
-  msg.innerHTML = `✓ Added <strong>${name}</strong>${pack} to basket`;
+  msg.innerHTML = htmlText;
 
   const viewBtn = document.createElement('button');
   viewBtn.type = 'button';
   viewBtn.textContent = 'View basket →';
   viewBtn.onclick = () => {
     document.querySelector('.basket-open')?.click();
-    el.classList.remove('visible');
   };
 
   el.append(msg, viewBtn);
   el.classList.add('visible');
+}
+
+function getBasketTotals() {
+  let count = 0;
+  let subtotal = 0;
+  for (const [id, n] of Object.entries(basket)) {
+    const qty = Number(n || 0);
+    if (qty <= 0) continue;
+    count += qty;
+    const item = resolveProduct(id);
+    if (item && item.price) subtotal += item.price * qty;
+  }
+  return { count, subtotal };
+}
+
+function syncFloatingBasketBar(totalCount, subtotal) {
+  const el = $('.basket-toast');
+  if (!el) return;
+  if (totalCount <= 0 || $('#cart-page-items-list') || $('#basket-dialog')?.open) {
+    if (window._toastTimer) clearTimeout(window._toastTimer);
+    el.classList.remove('visible');
+    return;
+  }
+  // If an "Added ..." flash message is currently active, let it settle into the persistent summary after timeout
+  if (el.dataset.flashing === '1') return;
+  const label = totalCount === 1 ? '1 item' : `${totalCount} items`;
+  renderFloatingBasketBar(`🛒 <strong>${label}</strong> in basket · ${inr(subtotal)}`);
+}
+
+function toast(productOrVariant) {
+  const el = $('.basket-toast');
+  if (!el) return;
+
+  const name = typeof productOrVariant === 'string' ? productOrVariant : (productOrVariant.name || 'Coffee');
+  const rawPack = typeof productOrVariant === 'object' ? (productOrVariant.pack || '') : '';
+  const packShort = rawPack.replace(/\s*pack$/i, '').trim();
+  const pack = rawPack && !name.includes(rawPack) && (!packShort || !name.includes(packShort)) ? ` (${rawPack})` : '';
+
+  el.dataset.flashing = '1';
+  renderFloatingBasketBar(`✓ Added <strong>${name}</strong>${pack}`);
   if (window._toastTimer) clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => el.classList.remove('visible'), 3600);
+  window._toastTimer = setTimeout(() => {
+    delete el.dataset.flashing;
+    const totals = getBasketTotals();
+    syncFloatingBasketBar(totals.count, totals.subtotal);
+  }, 2400);
 }
 
 // ── Online Checkout Modal & Razorpay ──
@@ -1304,6 +1355,9 @@ if ($('#product-grid')) {
         const count = basket[variantId] || basket[p.id] || 0;
 
         if (count > 0) {
+          const qtyRow = document.createElement('div');
+          qtyRow.className = 'card-qty-row';
+
           const ctrl = document.createElement('div');
           ctrl.className = 'card-qty-controller';
 
@@ -1327,7 +1381,7 @@ if ($('#product-grid')) {
 
           const qtyText = document.createElement('span');
           qtyText.className = 'qty-display';
-          qtyText.innerHTML = `✓ <strong>${count}</strong> in basket`;
+          qtyText.textContent = String(count);
 
           const plusBtn = document.createElement('button');
           plusBtn.type = 'button';
@@ -1346,7 +1400,8 @@ if ($('#product-grid')) {
           const removeBtn = document.createElement('button');
           removeBtn.type = 'button';
           removeBtn.className = 'qty-remove-btn';
-          removeBtn.textContent = 'Remove ✕';
+          removeBtn.innerHTML = '✕';
+          removeBtn.title = `Remove ${p.name} from basket`;
           removeBtn.setAttribute('aria-label', `Remove ${p.name} from basket`);
           removeBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -1357,8 +1412,9 @@ if ($('#product-grid')) {
             updateAllCards();
           });
 
-          ctrl.append(minusBtn, qtyText, plusBtn, removeBtn);
-          actionWrap.append(ctrl);
+          ctrl.append(minusBtn, qtyText, plusBtn);
+          qtyRow.append(ctrl, removeBtn);
+          actionWrap.append(qtyRow);
         } else {
           const addBtn = document.createElement('button');
           addBtn.type = 'button';
@@ -1443,13 +1499,15 @@ if ($('#year') && !$('#year').textContent) $('#year').textContent = new Date().g
 
 // Menu toggle
 const menu = $('#menu-toggle');
-if (menu) {
+if (menu && !menu._pulpoffeNavBound) {
   menu._pulpoffeNavBound = true;
   menu.addEventListener('click', () => {
     const open = menu.getAttribute('aria-expanded') === 'true';
     menu.setAttribute('aria-expanded', String(!open));
     const drawer = document.getElementById('mobile-menu');
     if (drawer) drawer.hidden = open;
+    const userDropdown = document.getElementById('header-user-dropdown');
+    if (!open && userDropdown) userDropdown.hidden = true;
   });
   // Close drawer when clicking nav links
   document.querySelectorAll('#mobile-menu a').forEach(a => {
