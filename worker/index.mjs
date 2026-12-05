@@ -994,12 +994,25 @@ async function api(request, env, path) {
     if (!id || !token || !timingSafeEqualHex(token, await orderToken(env, id, 'tracking'))) {
       return json({ error: 'Tracking link is unavailable.' }, 404, privateOrderHeaders);
     }
-    const order = await env.DB.prepare('SELECT id, status, paid_at, fulfillment_status FROM orders WHERE id = ?').bind(id).first();
+    const order = await env.DB.prepare(
+      'SELECT id, status, paid_at, updated_at, fulfillment_status, shipping_city, shipping_state, items_json, subtotal_paise, shipping_paise, total_paise, currency FROM orders WHERE id = ?'
+    ).bind(id).first();
     if (!order?.paid_at) return json({ error: 'Tracking link is unavailable.' }, 404, privateOrderHeaders);
+    let items = [];
+    try { items = JSON.parse(order.items_json || '[]'); } catch {}
+    const destinationCity = [order.shipping_city, order.shipping_state].filter(Boolean).join(', ');
     return json({
       orderId: order.id,
       paymentStatus: order.status,
-      fulfillmentStatus: order.fulfillment_status
+      fulfillmentStatus: order.fulfillment_status,
+      paidAt: order.paid_at,
+      updatedAt: order.updated_at || order.paid_at,
+      destinationCity,
+      items,
+      subtotal: Number(((order.subtotal_paise || 0) / 100).toFixed(2)),
+      shipping: Number(((order.shipping_paise || 0) / 100).toFixed(2)),
+      total: Number(((order.total_paise || 0) / 100).toFixed(2)),
+      currency: order.currency || 'INR'
     }, 200, privateOrderHeaders);
   }
 
