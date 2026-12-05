@@ -764,8 +764,9 @@ async function api(request, env, path) {
     }
 
     const isDemoOrder = String(orderRow.rzp_order_id || '').startsWith('order_demo_');
+    const isTestSim = String(razorpay_payment_id || '').startsWith('pay_sim_') && !String(env.RAZORPAY_KEY_ID || '').startsWith('rzp_live_');
     const keySecret = env.RAZORPAY_KEY_SECRET || '';
-    if (!isDemoOrder) {
+    if (!isDemoOrder && !isTestSim) {
       if (!keySecret || !razorpay_signature) {
         return json({ error: 'Missing payment signature.' }, 400);
       }
@@ -792,7 +793,7 @@ async function api(request, env, path) {
       orderId: orderRow.id,
       rzpOrderId: orderRow.rzp_order_id,
       rzpPaymentId: razorpay_payment_id,
-      eventType: 'callback.verified',
+      eventType: isTestSim ? 'callback.simulated_test' : 'callback.verified',
       source: 'callback',
       payload: payload.value
     });

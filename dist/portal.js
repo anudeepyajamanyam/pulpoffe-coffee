@@ -804,9 +804,97 @@ if (isAdmin) {
     $('#prod-pack').value = p ? (p.pack || '100g pouch') : '100g pouch';
     $('#prod-price').value = p && p.price != null ? p.price : '';
     $('#prod-note').value = p ? (p.note || '') : '';
-    $('#prod-image').value = p ? (p.image || '') : 'media/products/gold-caramel.webp';
+    const imgVal = p ? (p.image || 'media/products/gold-caramel.webp') : 'media/products/gold-caramel.webp';
+    $('#prod-image').value = imgVal;
+    if ($('#prod-image-preview')) $('#prod-image-preview').src = imgVal;
+    if ($('#prod-image-file')) $('#prod-image-file').value = '';
+    if ($('#prod-image-meta')) {
+      $('#prod-image-meta').textContent = p ? 'Current product image loaded (upload a file to replace)' : 'Default packshot (upload your own image)';
+    }
     if ($('#prod-form-status')) $('#prod-form-status').textContent = '';
     form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function renderProductsTable(items) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff';
+    const table = document.createElement('table');
+    table.style.cssText = 'width:100%;border-collapse:collapse;font-size:0.88rem;text-align:left';
+    table.innerHTML = `
+      <thead>
+        <tr style="background:var(--alt);border-bottom:1px solid var(--line);color:var(--muted);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em">
+          <th style="padding:12px 14px">Coffee</th>
+          <th style="padding:12px 10px">Collection</th>
+          <th style="padding:12px 10px">Pack</th>
+          <th style="padding:12px 10px">100g Price</th>
+          <th style="padding:12px 14px;text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    `;
+    const tbody = table.querySelector('tbody');
+    for (const p of items) {
+      const tr = document.createElement('tr');
+      tr.style.cssText = 'border-bottom:1px solid var(--line)';
+      const tdCoffee = document.createElement('td');
+      tdCoffee.style.cssText = 'padding:10px 14px';
+      tdCoffee.innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px">
+          <img src="${p.image || 'media/products/gold-caramel.webp'}" alt="${p.name}" style="width:46px;height:46px;object-fit:contain;border-radius:6px;background:var(--alt);border:1px solid var(--line);padding:3px;flex-shrink:0">
+          <div style="min-width:160px">
+            <strong style="display:block;color:var(--ink);font-size:0.92rem">${p.name}</strong>
+            <span style="font-size:0.76rem;color:var(--muted);display:block;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.note || ''}</span>
+          </div>
+        </div>
+      `;
+
+      const tdCol = document.createElement('td');
+      tdCol.style.cssText = 'padding:10px';
+      tdCol.innerHTML = `<span style="display:inline-block;padding:3px 9px;border-radius:12px;background:var(--alt);color:var(--ink);font-size:0.74rem;font-weight:600;text-transform:uppercase">${p.group || 'gold'}</span>`;
+
+      const tdPack = document.createElement('td');
+      tdPack.style.cssText = 'padding:10px;color:var(--muted);white-space:nowrap';
+      tdPack.textContent = p.pack || '100g pouch';
+
+      const tdPrice = document.createElement('td');
+      tdPrice.style.cssText = 'padding:10px;font-weight:700;color:var(--ink);white-space:nowrap';
+      tdPrice.textContent = p.price != null ? '₹' + Number(p.price).toFixed(0) : 'Enquiry';
+
+      const tdAct = document.createElement('td');
+      tdAct.style.cssText = 'padding:10px 14px;text-align:right;white-space:nowrap';
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn s';
+      editBtn.style.cssText = 'min-height:30px;padding:0 12px;font-size:0.78rem;margin-right:6px';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => openProductForm(p));
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn s';
+      delBtn.style.cssText = 'min-height:30px;padding:0 12px;font-size:0.78rem;color:#c0392b;border-color:rgba(192,57,43,0.35)';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        if (!confirm(`Delete "${p.name}" from the catalog?`)) return;
+        delBtn.disabled = true;
+        delBtn.textContent = '…';
+        try {
+          await api('/api/admin/products/' + encodeURIComponent(p.id), { method: 'DELETE' });
+          products = products.filter(x => x.id !== p.id);
+          render();
+        } catch (err) {
+          alert(err.message || 'Delete failed');
+          delBtn.disabled = false;
+          delBtn.textContent = 'Delete';
+        }
+      });
+
+      tdAct.append(editBtn, delBtn);
+      tr.append(tdCoffee, tdCol, tdPack, tdPrice, tdAct);
+      tbody.append(tr);
+    }
+    wrap.append(table);
+    return wrap;
   }
 
   function productAdminCard(p) {
@@ -885,14 +973,16 @@ if (isAdmin) {
     }
 
     if (activeTab === 'products') {
+      host.style.gridTemplateColumns = '1fr';
       if ($('#admin-section-heading')) $('#admin-section-heading').textContent = 'Coffee Catalog Management';
       const prodFilter = $('#admin-product-filter')?.value || 'all';
       const filteredProds = products.filter(p => prodFilter === 'all' || p.group === prodFilter);
       if ($('#admin-item-count')) $('#admin-item-count').textContent = filteredProds.length + ' product' + (filteredProds.length === 1 ? '' : 's');
       if (!filteredProds.length) host.append(node('p', 'empty-state', 'No products in this collection. Click "+ Add Coffee" to add one.'));
-      else filteredProds.forEach(p => host.append(productAdminCard(p)));
+      else host.append(renderProductsTable(filteredProds));
       return;
     }
+    host.style.gridTemplateColumns = '1fr 1fr';
 
     if (activeTab === 'performance') {
       if ($('#admin-section-heading')) $('#admin-section-heading').textContent = 'Business Performance & Payment Audit';
@@ -1076,6 +1166,39 @@ if (isAdmin) {
   $('#admin-add-product-btn')?.addEventListener('click', () => openProductForm(null));
   $('#admin-product-cancel')?.addEventListener('click', () => {
     if ($('#admin-product-form')) $('#admin-product-form').hidden = true;
+  });
+
+  $('#prod-image')?.addEventListener('input', e => {
+    const val = e.target.value.trim();
+    if (val && $('#prod-image-preview')) $('#prod-image-preview').src = val;
+  });
+
+  $('#prod-image-file')?.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if ($('#prod-image-meta')) $('#prod-image-meta').textContent = 'Compressing ' + file.name + '…';
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 480;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        let dataUrl = canvas.toDataURL('image/webp', 0.85);
+        if (!dataUrl.startsWith('data:image/webp')) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        }
+        $('#prod-image').value = dataUrl;
+        if ($('#prod-image-preview')) $('#prod-image-preview').src = dataUrl;
+        if ($('#prod-image-meta')) $('#prod-image-meta').textContent = `Uploaded: ${file.name} (${Math.round(dataUrl.length / 1024)} KB)`;
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
   });
 
   $('#admin-product-form')?.addEventListener('submit', async e => {
