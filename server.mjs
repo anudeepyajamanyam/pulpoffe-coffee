@@ -111,6 +111,8 @@ if (process.env.ORDER_EMAIL_DELIVERY !== 'cron') {
     publicOrigin: publicOrigin || (emailPreview ? `http://localhost:${port}` : ''),
     apiKey: process.env.RESEND_API_KEY,
     from: process.env.ORDER_EMAIL_FROM,
+    smtpUser: process.env.ORDER_SMTP_USER,
+    smtpPassword: process.env.ORDER_SMTP_PASSWORD,
     preview: emailPreview
   });
 }

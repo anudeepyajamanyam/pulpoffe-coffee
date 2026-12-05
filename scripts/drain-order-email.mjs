@@ -10,8 +10,9 @@ const dataDir = configuredDir.startsWith('~/') ? join(homedir(), configuredDir.s
 const dbPath = join(dataDir, 'pulpoffe.sqlite');
 const preview = process.env.ORDER_EMAIL_PREVIEW === '1';
 
-if (!preview && !process.env.RESEND_API_KEY && !process.env.ORDER_EMAIL_FROM) {
-  console.log('Order email delivery is waiting for Resend settings.');
+if (!preview && !process.env.RESEND_API_KEY && !process.env.ORDER_EMAIL_FROM &&
+    !process.env.ORDER_SMTP_USER && !process.env.ORDER_SMTP_PASSWORD) {
+  console.log('Order email delivery is waiting for mail provider settings.');
   process.exit(0);
 }
 
@@ -27,6 +28,8 @@ try {
       publicOrigin: process.env.PUBLIC_SITE_ORIGIN || (preview ? `http://localhost:${process.env.PORT || 3000}` : ''),
       apiKey: process.env.RESEND_API_KEY,
       from: process.env.ORDER_EMAIL_FROM,
+      smtpUser: process.env.ORDER_SMTP_USER,
+      smtpPassword: process.env.ORDER_SMTP_PASSWORD,
       preview
     });
     console.log(`Order confirmations: ${summary.delivered} ${preview ? 'previewed' : 'sent'}, ${summary.failed} failed.`);

@@ -2,13 +2,26 @@ import { createHmac } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
+import nodemailer from 'nodemailer';
 
-function hasEmailConfiguration({ secret, publicOrigin, apiKey, from, preview }) {
-  return secret && publicOrigin && (preview || (apiKey && from));
+function hasEmailConfiguration({ secret, publicOrigin, apiKey, from, preview, smtpUser, smtpPassword }) {
+  const smtpSelected = Boolean(smtpUser || smtpPassword);
+  return secret && publicOrigin && (preview || (smtpSelected ? smtpUser && smtpPassword : apiKey && from));
 }
 
-function createDelivery(db, { dataDir, secret, publicOrigin, apiKey, from, preview }) {
+function createDelivery(db, { dataDir, secret, publicOrigin, apiKey, from, preview, smtpUser, smtpPassword }) {
   const trackingPage = new URL('/order-status.html', publicOrigin);
+  const smtp = !preview && smtpUser && smtpPassword ? nodemailer.createTransport({
+    host: 'smtp.hostinger.com',
+    port: 465,
+    secure: true,
+    auth: { user: smtpUser, pass: smtpPassword },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+    disableFileAccess: true,
+    disableUrlAccess: true
+  }) : null;
   const claim = db.prepare(`
     UPDATE order_confirmation_email
     SET attempts = attempts + 1, next_attempt_at = ?
@@ -37,7 +50,7 @@ function createDelivery(db, { dataDir, secret, publicOrigin, apiKey, from, previ
       trackingUrl.hash = token;
       const total = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(order.total_paise / 100);
       const message = {
-        from: from || 'Pulpoffe Coffee <orders@example.test>',
+        from: smtp ? { name: 'Pulpoffe Coffee', address: smtpUser } : from || 'Pulpoffe Coffee <orders@example.test>',
         to: [order.customer_email],
         subject: `Pulpoffe order ${job.order_id} confirmed`,
         text: `We received your payment of ${total} for order ${job.order_id}.\n\nTrack your order\n${trackingUrl.href}`
@@ -47,6 +60,12 @@ function createDelivery(db, { dataDir, secret, publicOrigin, apiKey, from, previ
         const directory = join(dataDir, 'order-email-previews');
         mkdirSync(directory, { recursive: true });
         writeFileSync(join(directory, `${job.order_id}.json`), JSON.stringify(message, null, 2), { mode: 0o600 });
+      } else if (smtp) {
+        await smtp.sendMail({
+          ...message,
+          to: { address: order.customer_email },
+          messageId: `<order-confirmation.${job.order_id}@${smtpUser.split('@').at(-1)}>`
+        });
       } else {
         const response = await fetch('https://api.resend.com/emails', {
           method: 'POST',
@@ -64,7 +83,8 @@ function createDelivery(db, { dataDir, secret, publicOrigin, apiKey, from, previ
       return 'delivered';
     } catch (error) {
       retry.run(Date.now() + Math.min(30_000 * 2 ** (job.attempts - 1), 1_800_000), job.order_id);
-      console.error(`Order confirmation email attempt ${job.attempts} failed for ${job.order_id}`, error.message);
+      console.error(`Order confirmation email attempt ${job.attempts} failed for ${job.order_id}`,
+        smtp ? error.responseCode || error.code || 'SMTP error' : error.message);
       return 'failed';
     }
   };
@@ -93,7 +113,7 @@ export function startOrderEmailDelivery(db, config) {
 
 export async function drainOrderEmailQueue(db, config) {
   if (!hasEmailConfiguration(config)) {
-    throw new Error('A tracking secret, PUBLIC_SITE_ORIGIN, ORDER_EMAIL_FROM and RESEND_API_KEY are required for email delivery.');
+    throw new Error('Set PUBLIC_SITE_ORIGIN and either ORDER_SMTP_USER with ORDER_SMTP_PASSWORD, or ORDER_EMAIL_FROM with RESEND_API_KEY.');
   }
 
   const deliver = createDelivery(db, config);

@@ -35,7 +35,7 @@ For delivery through Resend, set `RESEND_API_KEY`, `ORDER_EMAIL_FROM` to a verif
 
 Use Node.js 24, the Other preset, `npm run build`, and `server.mjs` as the entry file. Set `NODE_ENV=production`, `PUBLIC_SITE_ORIGIN` to the deployment URL, and `ORDER_DATA_DIR` to a private writable directory outside the build, such as `~/.pulpoffe-hostinger-staging`. The app creates its tracking secret in that directory when no explicit `ORDER_LINK_SECRET` is provided. Back up the directory and use separate directories for staging and production.
 
-Set `ORDER_EMAIL_DELIVERY=cron` for Hostinger managed hosting. After configuring Resend, schedule `scripts/drain-order-email.mjs` with hPanel Cron Jobs. Load the app's runtime settings with Node's `--env-file` option. VPS deployments can use the built-in periodic sender.
+Set `ORDER_EMAIL_DELIVERY=cron` for Hostinger managed hosting. To send through Hostinger Mail, set `ORDER_SMTP_USER` to the full mailbox address and `ORDER_SMTP_PASSWORD` to its app password or SMTP credential. The app sends as that mailbox using TLS on port 465. Alternatively, use the Resend settings above. Schedule `scripts/drain-order-email.mjs` with hPanel Cron Jobs and load the app's runtime settings with Node's `--env-file` option. VPS deployments can use the built-in periodic sender.
 
 Production admin access requires an explicitly provisioned account. Set `ADMIN_BOOTSTRAP_EMAIL` and a unique `ADMIN_BOOTSTRAP_PASSWORD` of at least 16 characters on the server for the first start, then remove both bootstrap variables. Demo accounts are available to the local development server.
 
