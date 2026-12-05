@@ -9,6 +9,8 @@ const DEFAULT_CONTACT = { email:'', phone:'', address:'Kodagu, Karnataka, India'
 const DEFAULT_STORE_CONFIG = { freeShippingThreshold: 1000, shippingFee: 60, supportNote: '' };
 const CUSTOMER_FIELDS = 'id, type, name, email, company, phone, interest, volume, message, status, created_at AS createdAt, updated_at AS updatedAt';
 const ADMIN_FIELDS = `${CUSTOMER_FIELDS}, user_id AS userId, account_email AS accountEmail`;
+const DEMO_CUSTOMER_ID = 'user_customer_test';
+const DEMO_ADMIN_ID = 'user_admin_test';
 
 function json(body, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
@@ -43,6 +45,62 @@ async function verifyPassword(password, stored) {
   return computed === stored;
 }
 
+function isDisabledDemoUser(env, user) {
+  return env.ENABLE_DEMO_ACCOUNTS !== '1' && [DEMO_CUSTOMER_ID, DEMO_ADMIN_ID].includes(user.id);
+}
+
+function userRole(env, user) {
+  if (user.role === 'managed_admin') return 'admin';
+  if (env.ENABLE_DEMO_ACCOUNTS !== '1') return 'customer';
+  const localAdmins = String(env.ADMIN_EMAILS || 'admin@pulpoffe.com')
+    .split(',').map(email => email.trim().toLowerCase());
+  return user.role === 'admin' || localAdmins.includes(user.email.toLowerCase()) ? 'admin' : 'customer';
+}
+
+function sessionCookie(request, token, maxAge) {
+  const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
+  return `pulpoffe_token=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAge}; SameSite=Lax; HttpOnly${secure}`;
+}
+
+export async function configureProductionAuth(env) {
+  const db = env.DB;
+  const adminEmail = (env.ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase();
+  const adminPassword = env.ADMIN_BOOTSTRAP_PASSWORD || '';
+  if ((adminEmail || adminPassword) &&
+      (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail) || adminPassword.length < 16 || adminPassword.length > 100)) {
+    throw new Error('Admin bootstrap requires a valid email and a password of 16 to 100 characters.');
+  }
+
+  // Preserve IDs referenced by existing orders and enquiries.
+  await db.prepare('DELETE FROM sessions WHERE user_id IN (?, ?)').bind(DEMO_CUSTOMER_ID, DEMO_ADMIN_ID).run();
+  await db.prepare(`
+    UPDATE users SET
+      email = id || '-' || lower(hex(randomblob(16))) || '@disabled.invalid',
+      password_hash = '', role = 'customer'
+    WHERE id IN (?, ?) AND (password_hash <> '' OR role <> 'customer' OR email NOT LIKE '%@disabled.invalid')
+  `).bind(DEMO_CUSTOMER_ID, DEMO_ADMIN_ID).run();
+
+  if (!adminEmail) return;
+  const existing = await db.prepare('SELECT role, password_hash FROM users WHERE email = ?').bind(adminEmail).first();
+  if (existing?.role === 'managed_admin' && await verifyPassword(adminPassword, existing.password_hash)) return;
+
+  // Revocation is atomic with the password and privilege change, including when
+  // another server instance is still serving traffic during deployment.
+  await db.prepare(`
+    CREATE TRIGGER IF NOT EXISTS revoke_sessions_after_admin_change
+    AFTER UPDATE OF password_hash, role ON users
+    WHEN NEW.role = 'managed_admin' AND (OLD.password_hash <> NEW.password_hash OR OLD.role <> NEW.role)
+    BEGIN
+      DELETE FROM sessions WHERE user_id = NEW.id;
+    END
+  `).run();
+  await db.prepare(`
+    INSERT INTO users (id, name, email, password_hash, role, created_at)
+    VALUES (?, 'Pulpoffe Admin', ?, ?, 'managed_admin', ?)
+    ON CONFLICT(email) DO UPDATE SET password_hash = excluded.password_hash, role = excluded.role
+  `).bind(crypto.randomUUID(), adminEmail, await hashPassword(adminPassword), new Date().toISOString()).run();
+}
+
 async function userFor(request, env) {
   if (!env.DB?.prepare) return null;
   const candidates = [];
@@ -61,13 +119,12 @@ async function userFor(request, env) {
 
   try {
     const now = new Date().toISOString();
-    const admins = String(env.ADMIN_EMAILS || 'admin@pulpoffe.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
     for (const token of candidates) {
       const row = await env.DB.prepare(
         `SELECT u.id, u.name, u.email, u.role FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token = ? AND s.expires_at > ?`
       ).bind(token, now).first();
-      if (row) {
-        const role = admins.includes(row.email.toLowerCase()) ? 'admin' : (row.role || 'customer');
+      if (row && !isDisabledDemoUser(env, row)) {
+        const role = userRole(env, row);
         return { id: row.id, name: row.name, email: row.email, role, token };
       }
     }
@@ -254,7 +311,7 @@ async function management(request, env, path, user) {
   return json({error:'Unsupported action.'},405);
 }
 
-async function ensureTables(db) {
+async function ensureTables(db, enableDemoAccounts) {
   if (!db?.prepare) return;
   try {
     try { await db.prepare("ALTER TABLE products ADD COLUMN images_json TEXT NOT NULL DEFAULT '[]'").run(); } catch {}
@@ -272,9 +329,11 @@ async function ensureTables(db) {
       expires_at TEXT NOT NULL,
       created_at TEXT NOT NULL
     )`).run();
-    await db.prepare(`INSERT OR IGNORE INTO users (id, name, email, password_hash, role, created_at) VALUES
-      ('user_customer_test', 'Aarav Sharma', 'customer@pulpoffe.com', 'pulpoffe_customer_salt:ea9ac6ed0bf146187e38d7178f99d819aff2d1e85fb20de72bb073f9c2f2d1ed', 'customer', '2026-11-09T00:00:00.000Z'),
-      ('user_admin_test', 'Pulpoffe Admin', 'admin@pulpoffe.com', 'pulpoffe_admin_salt:f5eaeddc0528575570fbeaa5072305d4a2b38478dacb71051019c612296d250d', 'admin', '2026-11-09T00:00:00.000Z')`).run();
+    if (enableDemoAccounts) {
+      await db.prepare(`INSERT OR IGNORE INTO users (id, name, email, password_hash, role, created_at) VALUES
+        (?, 'Aarav Sharma', 'customer@pulpoffe.com', 'pulpoffe_customer_salt:ea9ac6ed0bf146187e38d7178f99d819aff2d1e85fb20de72bb073f9c2f2d1ed', 'customer', '2026-11-09T00:00:00.000Z'),
+        (?, 'Pulpoffe Admin', 'admin@pulpoffe.com', 'pulpoffe_admin_salt:f5eaeddc0528575570fbeaa5072305d4a2b38478dacb71051019c612296d250d', 'admin', '2026-11-09T00:00:00.000Z')`).bind(DEMO_CUSTOMER_ID, DEMO_ADMIN_ID).run();
+    }
     await db.prepare(`CREATE TABLE IF NOT EXISTS orders (
       id TEXT PRIMARY KEY NOT NULL,
       user_id TEXT,
@@ -499,7 +558,7 @@ async function logPaymentEvent(db, { eventId = null, orderId = null, rzpOrderId 
 }
 
 async function api(request, env, path) {
-  await ensureTables(env.DB);
+  await ensureTables(env.DB, env.ENABLE_DEMO_ACCOUNTS === '1');
   const user = await userFor(request, env);
 
   // ── Authentication Endpoints ──
@@ -525,8 +584,7 @@ async function api(request, env, path) {
       return json({ error: 'An account with this email address already exists. Please sign in.' }, 409);
     }
 
-    const admins = String(env.ADMIN_EMAILS || 'admin@pulpoffe.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-    const role = admins.includes(cleanEmail) ? 'admin' : 'customer';
+    const role = userRole(env, { email: cleanEmail, role: 'customer' });
     const passwordHash = await hashPassword(password);
     const userId = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -547,7 +605,7 @@ async function api(request, env, path) {
       'INSERT INTO portal_accounts(id,name,email,first_seen,last_seen) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,email=excluded.email,last_seen=excluded.last_seen'
     ).bind(userId, name.trim(), cleanEmail, now, now).run();
 
-    const cookieHeader = `pulpoffe_token=${encodeURIComponent(token)}; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly`;
+    const cookieHeader = sessionCookie(request, token, 2592000);
     return json({
       token,
       user: { id: userId, name: name.trim(), email: cleanEmail, role }
@@ -566,12 +624,11 @@ async function api(request, env, path) {
 
     const cleanEmail = email.trim().toLowerCase();
     const row = await env.DB.prepare('SELECT id, name, email, password_hash, role FROM users WHERE email = ?').bind(cleanEmail).first();
-    if (!row || !(await verifyPassword(password, row.password_hash))) {
+    if (!row || isDisabledDemoUser(env, row) || !(await verifyPassword(password, row.password_hash))) {
       return json({ error: 'Invalid email or password.' }, 401);
     }
 
-    const admins = String(env.ADMIN_EMAILS || 'admin@pulpoffe.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-    const role = admins.includes(cleanEmail) ? 'admin' : (row.role || 'customer');
+    const role = userRole(env, row);
     const token = crypto.randomUUID() + '-' + crypto.randomUUID();
     const now = new Date().toISOString();
     const expiresAt = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
@@ -584,7 +641,7 @@ async function api(request, env, path) {
       'INSERT INTO portal_accounts(id,name,email,first_seen,last_seen) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,email=excluded.email,last_seen=excluded.last_seen'
     ).bind(row.id, row.name, cleanEmail, now, now).run();
 
-    const cookieHeader = `pulpoffe_token=${encodeURIComponent(token)}; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly`;
+    const cookieHeader = sessionCookie(request, token, 2592000);
     return json({
       token,
       user: { id: row.id, name: row.name, email: cleanEmail, role }
@@ -595,7 +652,7 @@ async function api(request, env, path) {
     if (user?.token && env.DB?.prepare) {
       await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(user.token).run();
     }
-    const cookieHeader = 'pulpoffe_token=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly';
+    const cookieHeader = sessionCookie(request, '', 0);
     return json({ success: true }, 200, { 'Set-Cookie': cookieHeader });
   }
 
@@ -982,8 +1039,8 @@ async function api(request, env, path) {
     if (!user) return json({ error: 'Sign in to view your orders.' }, 401);
     if (!env.DB?.prepare) return json({ error: 'Order service unavailable.' }, 503);
     const rows = await env.DB.prepare(
-      'SELECT * FROM orders WHERE user_id = ? OR LOWER(customer_email) = LOWER(?) ORDER BY created_at DESC LIMIT 100'
-    ).bind(user.id, user.email).all();
+      'SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 100'
+    ).bind(user.id).all();
     return json({ orders: (rows.results || []).map(formatOrder) });
   }
 

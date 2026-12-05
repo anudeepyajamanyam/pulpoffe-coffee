@@ -4,6 +4,7 @@ import { readFileSync, mkdirSync, existsSync, writeFileSync, createReadStream, s
 import { resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
+import { homedir } from 'node:os';
 import { startOrderEmailDelivery } from './order-email.mjs';
 
 class SQLiteD1 {
@@ -40,10 +41,15 @@ if (existsSync(envFile)) {
   }
 }
 
-const dataDir = process.env.ORDER_DATA_DIR || join(root, '.data');
+const production = process.env.NODE_ENV === 'production';
+const configuredDataDir = process.env.ORDER_DATA_DIR;
+const dataDir = configuredDataDir?.startsWith('~/')
+  ? resolve(homedir(), configuredDataDir.slice(2))
+  : configuredDataDir || join(root, '.data');
 mkdirSync(dataDir, { recursive: true });
 
 const db = new DatabaseSync(join(dataDir, 'pulpoffe.sqlite'));
+db.exec('PRAGMA busy_timeout = 5000');
 
 // Run migrations if needed
 if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='enquiries'").get()) {
@@ -77,33 +83,42 @@ if (!process.env.ORDER_LINK_SECRET && !existsSync(orderKeyFile)) {
 const orderLinkSecret = process.env.ORDER_LINK_SECRET || readFileSync(orderKeyFile, 'utf8');
 
 // Import worker
-const { default: worker } = await import(pathToFileURL(join(root, 'dist/server/index.js')).href);
+const { default: worker, configureProductionAuth } = await import(pathToFileURL(join(root, 'dist/server/index.js')).href);
 
 const env = {
   DB: new SQLiteD1(db),
   ADMIN_EMAILS: process.env.ADMIN_EMAILS || 'admin@pulpoffe.com',
+  ENABLE_DEMO_ACCOUNTS: production ? '0' : '1',
+  ADMIN_BOOTSTRAP_EMAIL: process.env.ADMIN_BOOTSTRAP_EMAIL,
+  ADMIN_BOOTSTRAP_PASSWORD: process.env.ADMIN_BOOTSTRAP_PASSWORD,
   SIGNING_SECRET: process.env.SIGNING_SECRET || 'pulpoffe-secret-key-32-chars-minimum',
   ORDER_LINK_SECRET: orderLinkSecret,
   RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID || '',
   RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET || '',
   RAZORPAY_WEBHOOK_SECRET: process.env.RAZORPAY_WEBHOOK_SECRET || ''
 };
+if (production) await configureProductionAuth(env);
 
 const port = process.env.PORT || 3000;
 const host = process.env.BIND_HOST || '0.0.0.0';
-const emailPreview = process.env.ORDER_EMAIL_PREVIEW === '1';
-startOrderEmailDelivery(db, {
-  dataDir,
-  secret: orderLinkSecret,
-  publicOrigin: process.env.PUBLIC_SITE_ORIGIN || (emailPreview ? `http://localhost:${port}` : ''),
-  apiKey: process.env.RESEND_API_KEY,
-  from: process.env.ORDER_EMAIL_FROM,
-  preview: emailPreview
-});
+const publicOrigin = process.env.PUBLIC_SITE_ORIGIN ? new URL(process.env.PUBLIC_SITE_ORIGIN).origin : '';
+const emailPreview = !production && process.env.ORDER_EMAIL_PREVIEW === '1';
+if (process.env.ORDER_EMAIL_DELIVERY !== 'cron') {
+  startOrderEmailDelivery(db, {
+    dataDir,
+    secret: orderLinkSecret,
+    publicOrigin: publicOrigin || (emailPreview ? `http://localhost:${port}` : ''),
+    apiKey: process.env.RESEND_API_KEY,
+    from: process.env.ORDER_EMAIL_FROM,
+    preview: emailPreview
+  });
+}
 
 const server = createServer(async (req, res) => {
   try {
-    if (req.method === 'POST' && req.url === '/api/save-crop') {
+    if (!production && process.env.ENABLE_LOCAL_CROP === '1' &&
+        req.method === 'POST' && req.url === '/api/save-crop' &&
+        ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) {
       let body = '';
       for await (const chunk of req) body += chunk;
       const { filename, base64 } = JSON.parse(body);
@@ -150,7 +165,7 @@ const server = createServer(async (req, res) => {
         }
       }
     }
-    const origin = `http://${req.headers.host || '127.0.0.1:' + port}`;
+    const origin = publicOrigin || `http://${req.headers.host || '127.0.0.1:' + port}`;
     const headers = new Headers();
     for (const [name, value] of Object.entries(req.headers)) {
       if (value) headers.set(name, Array.isArray(value) ? value.join(',') : value);

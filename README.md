@@ -31,5 +31,13 @@ Run `npm run build` and `npm start` for the local checkout server. To simulate a
 
 For delivery through Resend, set `RESEND_API_KEY`, `ORDER_EMAIL_FROM` to a verified sender, and `PUBLIC_SITE_ORIGIN` to the public store origin. Configure `ORDER_DATA_DIR` on persistent storage and keep `ORDER_LINK_SECRET` stable across deployments. This preserves queued confirmations and existing tracking links. The Render free configuration needs persistent storage before using this checkout in production.
 
+### Hostinger managed Node.js deployment
+
+Use Node.js 24, the Other preset, `npm run build`, and `server.mjs` as the entry file. Set `NODE_ENV=production`, `PUBLIC_SITE_ORIGIN` to the deployment URL, and `ORDER_DATA_DIR` to a private writable directory outside the build, such as `~/.pulpoffe-hostinger-staging`. The app creates its tracking secret in that directory when no explicit `ORDER_LINK_SECRET` is provided. Back up the directory and use separate directories for staging and production.
+
+Set `ORDER_EMAIL_DELIVERY=cron` for Hostinger managed hosting. After configuring Resend, schedule `scripts/drain-order-email.mjs` with hPanel Cron Jobs. Load the app's runtime settings with Node's `--env-file` option. VPS deployments can use the built-in periodic sender.
+
+Production admin access requires an explicitly provisioned account. Set `ADMIN_BOOTSTRAP_EMAIL` and a unique `ADMIN_BOOTSTRAP_PASSWORD` of at least 16 characters on the server for the first start, then remove both bootstrap variables. Demo accounts are available to the local development server.
+
 Four supplied estate photos and the Illustrator logo’s original vector paths replace the previous boxed logo and generated estate image. Videos are not used. Contact details start unpublished with sample placeholders in admin. No email or WhatsApp notification is sent automatically; the admin inbox is the enquiry destination.
 
