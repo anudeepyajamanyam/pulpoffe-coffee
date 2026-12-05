@@ -384,8 +384,18 @@ function orderCard(order, admin = false, onStatusUpdated = null) {
     : '';
 
   if (admin && order.orderId) {
-    const controls = node('div', 'admin-controls');
+    const controls = node('div', 'admin-order-footer');
+    const statusControl = node('div', 'admin-status-control');
+    const selectId = 'fulfill-' + String(order.orderId).replace(/[^a-zA-Z0-9_-]/g, '');
+
+    const statusHead = node('div', 'admin-status-head');
+    const headingLabel = document.createElement('label');
+    headingLabel.className = 'admin-status-heading';
+    headingLabel.setAttribute('for', selectId);
+    headingLabel.textContent = 'Fulfillment Status';
+
     const select = document.createElement('select');
+    select.id = selectId;
     select.className = 'status-select';
     select.setAttribute('aria-label', 'Fulfillment status for ' + order.orderId);
     for (const value of ['pending', 'packed', 'shipped', 'delivered', 'cancelled']) {
@@ -423,14 +433,16 @@ function orderCard(order, admin = false, onStatusUpdated = null) {
         select.disabled = false;
       }
     });
-    controls.append(select, feedback);
+    statusHead.append(headingLabel, feedback);
+    statusControl.append(statusHead, select);
+    controls.append(statusControl);
+
     if (trackHref) {
       const trackLink = document.createElement('a');
       trackLink.href = trackHref;
       trackLink.target = '_blank';
       trackLink.rel = 'noopener';
-      trackLink.className = 'btn s';
-      trackLink.style.cssText = 'min-height:30px;padding:0 10px;font-size:0.78rem;margin-left:auto;text-decoration:none';
+      trackLink.className = 'admin-track-btn';
       trackLink.textContent = 'Track Order ↗';
       controls.append(trackLink);
     }
