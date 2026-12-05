@@ -95,27 +95,74 @@
           
           <!-- Mode Tabs -->
           <div style="display:inline-flex;gap:6px;background:var(--alt);padding:4px;border-radius:6px;flex-wrap:wrap" role="group" aria-label="Admin views">
-            <button type="button" class="active admin-tab-btn" data-admin-tab="orders" style="padding:8px 16px;border:none;border-radius:4px;font-size:0.88rem;font-weight:600;cursor:pointer;background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,0.06)">
-              Customer Orders
+            <button type="button" class="active admin-tab-btn" data-admin-tab="orders" style="padding:8px 14px;border:none;border-radius:4px;font-size:0.86rem;font-weight:600;cursor:pointer;background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,0.06)">
+              Orders
             </button>
-            <button type="button" class="admin-tab-btn" data-admin-tab="inbox" style="padding:8px 16px;border:none;border-radius:4px;font-size:0.88rem;font-weight:500;cursor:pointer;background:transparent;color:var(--muted)">
-              B2B Enquiries
-            </button>
-            <button type="button" class="admin-tab-btn" data-admin-tab="products" style="padding:8px 16px;border:none;border-radius:4px;font-size:0.88rem;font-weight:500;cursor:pointer;background:transparent;color:var(--muted)">
+            <button type="button" class="admin-tab-btn" data-admin-tab="products" style="padding:8px 14px;border:none;border-radius:4px;font-size:0.86rem;font-weight:500;cursor:pointer;background:transparent;color:var(--muted)">
               Products
             </button>
-            <button type="button" class="admin-tab-btn" data-admin-tab="settings" style="padding:8px 16px;border:none;border-radius:4px;font-size:0.88rem;font-weight:500;cursor:pointer;background:transparent;color:var(--muted)">
-              Site &amp; Contact Settings
+            <button type="button" class="admin-tab-btn" data-admin-tab="inbox" style="padding:8px 14px;border:none;border-radius:4px;font-size:0.86rem;font-weight:500;cursor:pointer;background:transparent;color:var(--muted)">
+              Enquiries
             </button>
+            <button type="button" class="admin-tab-btn" data-admin-tab="performance" style="padding:8px 14px;border:none;border-radius:4px;font-size:0.86rem;font-weight:500;cursor:pointer;background:transparent;color:var(--muted)">
+              Performance
+            </button>
+            <button type="button" class="admin-tab-btn" data-admin-tab="settings" style="padding:8px 14px;border:none;border-radius:4px;font-size:0.86rem;font-weight:500;cursor:pointer;background:transparent;color:var(--muted)">
+              Settings
+            </button>
+          </div>
+        </div>
+
+        <!-- Business Summary KPI Strip -->
+        <div id="admin-kpi-strip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)">
+          <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px">
+            <span style="font-size:0.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;display:block">Paid Revenue</span>
+            <strong id="kpi-revenue" style="font-family:var(--disp);font-size:1.35rem;color:var(--ink)">₹0</strong>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px">
+            <span style="font-size:0.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;display:block">Paid Orders</span>
+            <strong id="kpi-paid-orders" style="font-family:var(--disp);font-size:1.35rem;color:#2E7D32">0</strong>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px">
+            <span style="font-size:0.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;display:block">To Fulfill</span>
+            <strong id="kpi-pending-fulfill" style="font-family:var(--disp);font-size:1.35rem;color:var(--accent)">0</strong>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px">
+            <span style="font-size:0.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;display:block">Open Enquiries</span>
+            <strong id="kpi-open-enquiries" style="font-family:var(--disp);font-size:1.35rem;color:var(--ink)">0</strong>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px">
+            <span style="font-size:0.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;display:block">Active Products</span>
+            <strong id="kpi-products-count" style="font-family:var(--disp);font-size:1.35rem;color:var(--ink)">0</strong>
           </div>
         </div>
       </div>
 
-      <!-- Orders / Enquiries / Products Grid -->
+      <!-- Orders / Enquiries / Products / Performance Panel -->
       <div id="admin-inbox" class="card" style="padding:28px 32px;border-radius:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:14px;flex-wrap:wrap;gap:12px">
           <h2 id="admin-section-heading" style="font-family:var(--disp);font-size:1.35rem;margin:0;color:var(--ink)">Customer Orders &amp; Receipts</h2>
-          <div style="display:flex;align-items:center;gap:12px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <select id="admin-order-filter" style="height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:0.84rem">
+              <option value="all">All Orders</option>
+              <option value="paid">Paid</option>
+              <option value="created">Pending Payment</option>
+              <option value="failed">Failed / Cancelled</option>
+              <option value="refunded">Refunded</option>
+            </select>
+            <select id="request-filter" hidden style="height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:0.84rem">
+              <option value="all">All Enquiries</option>
+              <option value="new">New</option>
+              <option value="contacted">Contacted</option>
+              <option value="quoted">Quoted</option>
+              <option value="closed">Closed</option>
+            </select>
+            <select id="admin-product-filter" hidden style="height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:0.84rem">
+              <option value="all">All Collections</option>
+              <option value="gold">Gold Range</option>
+              <option value="silver">Silver Range</option>
+              <option value="diamond">Diamond Range</option>
+            </select>
             <button type="button" id="admin-add-product-btn" class="btn p" style="min-height:36px;padding:0 14px;font-size:0.84rem" hidden>+ Add Coffee</button>
             <span id="admin-item-count" style="font-size:0.85rem;color:var(--muted)"></span>
           </div>
@@ -222,15 +269,50 @@
                 <input type="url" id="sc-ig" name="instagram" placeholder="https://instagram.com/...">
               </div>
               <div class="checkout-form-group">
+                <label for="sc-fb">Facebook URL</label>
+                <input type="url" id="sc-fb" name="facebook" placeholder="https://facebook.com/...">
+              </div>
+              <div class="checkout-form-group">
                 <label for="sc-li">LinkedIn URL</label>
                 <input type="url" id="sc-li" name="linkedin" placeholder="https://linkedin.com/...">
               </div>
+              <div class="checkout-form-group">
+                <label for="sc-yt">YouTube URL</label>
+                <input type="url" id="sc-yt" name="youtube" placeholder="https://youtube.com/...">
+              </div>
             </div>
-            <input type="hidden" name="facebook" value="">
-            <input type="hidden" name="youtube" value="">
             <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
               <button type="submit" class="btn p" style="min-height:38px;padding:0 18px;font-size:0.88rem">Save Storefront Content</button>
               <span id="site-content-status" role="status" style="font-size:0.84rem;color:var(--accent)"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="card" style="padding:26px 28px;border-radius:12px;grid-column:1/-1">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+            <div>
+              <h2 style="font-family:var(--disp);font-size:1.25rem;margin:0 0 4px;color:var(--ink)">Payment &amp; Shipping Configuration</h2>
+              <p style="font-size:0.82rem;color:var(--muted);margin:0">Syncs live with cart, checkout, and server-side Razorpay order totals.</p>
+            </div>
+            <span id="rzp-mode-badge" style="font-size:0.78rem;font-weight:700;padding:4px 10px;border-radius:14px;background:var(--alt);color:var(--ink)">Razorpay Status</span>
+          </div>
+          <form id="store-config-form" style="display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:12px;align-items:end">
+            <div class="checkout-form-group">
+              <label for="cfg-threshold">Free Delivery Threshold (INR) *</label>
+              <input type="number" id="cfg-threshold" name="freeShippingThreshold" min="0" max="100000" required value="1000">
+            </div>
+            <div class="checkout-form-group">
+              <label for="cfg-fee">Standard Delivery Fee (INR) *</label>
+              <input type="number" id="cfg-fee" name="shippingFee" min="0" max="5000" required value="60">
+            </div>
+            <div class="checkout-form-group">
+              <label for="cfg-note">Payment / Support Note (optional)</label>
+              <input type="text" id="cfg-note" name="supportNote" placeholder="e.g. UPI &amp; Cards via Razorpay">
+            </div>
+            <div style="grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:4px">
+              <button type="submit" class="btn p" style="min-height:38px;padding:0 18px;font-size:0.88rem">Save Payment &amp; Shipping Rules</button>
+              <span id="store-config-status" role="status" style="font-size:0.84rem;color:var(--accent)"></span>
+              <span style="font-size:0.78rem;color:var(--muted);margin-left:auto">Webhook Endpoint: <code id="webhook-url-preview">/api/webhooks/razorpay</code></span>
             </div>
           </form>
         </div>

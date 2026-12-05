@@ -6,6 +6,7 @@ const SECURITY_HEADERS = {
 const STATUS_VALUES = new Set(['new', 'contacted', 'quoted', 'closed']);
 const MAX_BODY_BYTES = 16384;
 const DEFAULT_CONTACT = { email:'', phone:'', address:'Kodagu, Karnataka, India', published:false };
+const DEFAULT_STORE_CONFIG = { freeShippingThreshold: 1000, shippingFee: 60, supportNote: '' };
 const CUSTOMER_FIELDS = 'id, type, name, email, company, phone, interest, volume, message, status, created_at AS createdAt, updated_at AS updatedAt';
 const ADMIN_FIELDS = `${CUSTOMER_FIELDS}, user_id AS userId, account_email AS accountEmail`;
 
@@ -394,7 +395,23 @@ async function resolveServerOrderItems(db, rawItems) {
       lineTotalPaise
     });
   }
-  const shippingPaise = subtotalPaise >= 100000 ? 0 : 6000;
+  let shippingThresholdInr = DEFAULT_STORE_CONFIG.freeShippingThreshold;
+  let shippingFeeInr = DEFAULT_STORE_CONFIG.shippingFee;
+  if (db?.prepare) {
+    try {
+      const cfgRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'store_config'").first();
+      if (cfgRow?.value) {
+        const parsed = JSON.parse(cfgRow.value);
+        if (Number.isFinite(Number(parsed.freeShippingThreshold)) && Number(parsed.freeShippingThreshold) >= 0) {
+          shippingThresholdInr = Number(parsed.freeShippingThreshold);
+        }
+        if (Number.isFinite(Number(parsed.shippingFee)) && Number(parsed.shippingFee) >= 0) {
+          shippingFeeInr = Number(parsed.shippingFee);
+        }
+      }
+    } catch {}
+  }
+  const shippingPaise = subtotalPaise >= Math.round(shippingThresholdInr * 100) ? 0 : Math.round(shippingFeeInr * 100);
   const totalPaise = subtotalPaise + shippingPaise;
   return { items: resolved, subtotalPaise, shippingPaise, totalPaise };
 }
@@ -905,10 +922,97 @@ async function api(request, env, path) {
     if (!env.DB?.prepare) return json({ error: 'Order service unavailable.' }, 503);
     const rows = await env.DB.prepare('SELECT * FROM orders ORDER BY created_at DESC LIMIT 200').all();
     const events = await env.DB.prepare('SELECT id, event_id, order_id, rzp_order_id, rzp_payment_id, event_type, source, processed_at FROM payment_events ORDER BY processed_at DESC LIMIT 100').all();
+    const formatted = (rows.results || []).map(formatOrder);
+    let totalRevenue = 0, paidCount = 0, createdCount = 0, failedCount = 0, pendingFulfillmentCount = 0;
+    const productTotals = new Map();
+    for (const o of formatted) {
+      if (o.status === 'paid') {
+        paidCount++;
+        totalRevenue += Number(o.total || 0);
+        if (['pending', 'packed'].includes(o.fulfillmentStatus)) pendingFulfillmentCount++;
+        for (const it of (o.items || [])) {
+          const key = it.name || it.productId || 'Coffee';
+          const prev = productTotals.get(key) || { name: key, qty: 0, revenue: 0 };
+          prev.qty += Number(it.qty || 1);
+          prev.revenue += Number(it.price || 0) * Number(it.qty || 1);
+          productTotals.set(key, prev);
+        }
+      } else if (o.status === 'failed') {
+        failedCount++;
+      } else if (o.status === 'created' || o.status === 'attempted') {
+        createdCount++;
+      }
+    }
+    const topProducts = Array.from(productTotals.values()).sort((a, b) => b.revenue - a.revenue).slice(0, 5);
     return json({
-      orders: (rows.results || []).map(formatOrder),
-      paymentEvents: events.results || []
+      orders: formatted,
+      paymentEvents: events.results || [],
+      summary: {
+        totalOrders: formatted.length,
+        totalRevenue: Number(totalRevenue.toFixed(2)),
+        paidCount,
+        createdCount,
+        failedCount,
+        pendingFulfillmentCount,
+        avgOrderValue: paidCount ? Number((totalRevenue / paidCount).toFixed(2)) : 0,
+        topProducts
+      }
     });
+  }
+
+  // ── Store Config (Payment Mode + Shipping Thresholds) ──
+  if (path === '/api/store-config' && request.method === 'GET') {
+    let cfg = { ...DEFAULT_STORE_CONFIG };
+    if (env.DB?.prepare) {
+      const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'store_config'").first();
+      if (row?.value) {
+        try { cfg = { ...cfg, ...JSON.parse(row.value) }; } catch {}
+      }
+    }
+    const keyId = env.RAZORPAY_KEY_ID || '';
+    const razorpayMode = !keyId || keyId.includes('DemoKey') ? 'sandbox_mock' : (keyId.startsWith('rzp_live_') ? 'live' : 'test');
+    return json({
+      ...cfg,
+      razorpayMode,
+      razorpayKeyId: keyId ? (keyId.slice(0, 14) + '…') : 'Not configured'
+    });
+  }
+
+  if (path === '/api/admin/store-config') {
+    if (!user) return json({ error: 'Sign in to continue.' }, 401);
+    if (user.role !== 'admin') return json({ error: 'Administrator access is required.' }, 403);
+    if (!env.DB?.prepare) return json({ error: 'Store settings unavailable.' }, 503);
+    if (request.method === 'GET') {
+      const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'store_config'").first();
+      const cfg = { ...DEFAULT_STORE_CONFIG, ...(row?.value ? JSON.parse(row.value) : {}) };
+      const keyId = env.RAZORPAY_KEY_ID || '';
+      const razorpayMode = !keyId || keyId.includes('DemoKey') ? 'sandbox_mock' : (keyId.startsWith('rzp_live_') ? 'live' : 'test');
+      return json({
+        ...cfg,
+        razorpayMode,
+        razorpayKeyId: keyId || 'rzp_test_PulpoffeDemoKey',
+        webhookConfigured: Boolean(env.RAZORPAY_WEBHOOK_SECRET)
+      });
+    }
+    if (request.method !== 'PATCH') return json({ error: 'This action is not supported.' }, 405);
+    if (!sameOrigin(request)) return json({ error: 'This request could not be verified.' }, 403);
+    const payload = await readBody(request);
+    if (payload.error) return payload.error;
+    const v = payload.value || {};
+    const threshold = Number(v.freeShippingThreshold);
+    const fee = Number(v.shippingFee);
+    const supportNote = typeof v.supportNote === 'string' ? v.supportNote.trim().slice(0, 300) : '';
+    if (!Number.isFinite(threshold) || threshold < 0 || threshold > 100000) {
+      return json({ error: 'Enter a valid free shipping threshold (0 to 100,000).' }, 400);
+    }
+    if (!Number.isFinite(fee) || fee < 0 || fee > 5000) {
+      return json({ error: 'Enter a valid delivery fee (0 to 5,000).' }, 400);
+    }
+    const nextCfg = { freeShippingThreshold: Math.round(threshold), shippingFee: Math.round(fee), supportNote };
+    await env.DB.prepare(
+      "INSERT INTO site_settings (key, value, updated_at) VALUES ('store_config', ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
+    ).bind(JSON.stringify(nextCfg), new Date().toISOString()).run();
+    return json(nextCfg);
   }
 
   if (path.startsWith('/api/admin/orders/') && request.method === 'PATCH') {

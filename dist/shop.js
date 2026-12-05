@@ -358,6 +358,7 @@ function resolveProduct(id) {
 }
 
 let list = OFFICIAL_PRODUCTS;
+let storeConfig = { freeShippingThreshold: 1000, shippingFee: 60 };
 let drawProducts = () => {};
 const inr = v => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(v);
 const priceText = p => [p.pack, p.price == null ? 'Price on enquiry' : inr(p.price)].filter(Boolean).join(' · ');
@@ -377,7 +378,20 @@ async function loadProducts() {
 
   list = OFFICIAL_PRODUCTS;
   try {
-    const res = await fetch('/api/products');
+    const [prodRes, cfgRes] = await Promise.all([
+      fetch('/api/products').catch(() => null),
+      fetch('/api/store-config').catch(() => null)
+    ]);
+    if (cfgRes && cfgRes.ok) {
+      const cfg = await cfgRes.json().catch(() => null);
+      if (cfg && Number.isFinite(Number(cfg.freeShippingThreshold))) {
+        storeConfig.freeShippingThreshold = Number(cfg.freeShippingThreshold);
+      }
+      if (cfg && Number.isFinite(Number(cfg.shippingFee))) {
+        storeConfig.shippingFee = Number(cfg.shippingFee);
+      }
+    }
+    const res = prodRes;
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data?.products) && data.products.length > 0) {
@@ -540,19 +554,21 @@ function renderBasket() {
     const item = resolveProduct(id);
     if (item && item.price) subtotal += item.price * n;
   }
-  const shipping = subtotal > 0 ? (subtotal >= 1000 ? 0 : 60) : 0;
+  const threshold = storeConfig.freeShippingThreshold;
+  const fee = storeConfig.shippingFee;
+  const shipping = subtotal > 0 ? (subtotal >= threshold ? 0 : fee) : 0;
   const grandTotal = subtotal + shipping;
 
   if ($('#breakdown-subtotal')) $('#breakdown-subtotal').textContent = subtotal > 0 ? inr(subtotal) : '₹0.00';
-  if ($('#breakdown-shipping')) $('#breakdown-shipping').textContent = subtotal === 0 ? '₹0.00' : (shipping === 0 ? 'FREE' : '₹60.00');
+  if ($('#breakdown-shipping')) $('#breakdown-shipping').textContent = subtotal === 0 ? '₹0.00' : (shipping === 0 ? 'FREE' : inr(fee));
   if ($('#basket-total-amount')) $('#basket-total-amount').textContent = subtotal > 0 ? inr(grandTotal) : '₹0.00';
 
   const delBanner = $('#delivery-progress-text');
   if (delBanner) {
     if (subtotal === 0) {
-      delBanner.textContent = 'Free express delivery on orders ₹1,000+';
-    } else if (subtotal < 1000) {
-      delBanner.textContent = 'Add ' + inr(1000 - subtotal) + ' more for FREE Delivery';
+      delBanner.textContent = `Free express delivery on orders ${inr(threshold)}+`;
+    } else if (subtotal < threshold) {
+      delBanner.textContent = 'Add ' + inr(threshold - subtotal) + ' more for FREE Delivery';
     } else {
       delBanner.textContent = '✨ You\'ve unlocked FREE Express Delivery!';
     }
@@ -572,13 +588,13 @@ function renderBasket() {
       cartPageList.replaceChildren();
 
       if ($('#cart-page-subtotal')) $('#cart-page-subtotal').textContent = inr(subtotal);
-      if ($('#cart-page-shipping')) $('#cart-page-shipping').textContent = shipping === 0 ? 'FREE' : '₹60.00';
+      if ($('#cart-page-shipping')) $('#cart-page-shipping').textContent = shipping === 0 ? 'FREE' : inr(fee);
       if ($('#cart-page-total')) $('#cart-page-total').textContent = inr(grandTotal);
 
       const statusTxt = $('#cart-delivery-status-text');
       if (statusTxt) {
-        if (subtotal < 1000) {
-          statusTxt.innerHTML = '🚚 Add <strong>' + inr(1000 - subtotal) + '</strong> more for <strong>FREE Delivery</strong>';
+        if (subtotal < threshold) {
+          statusTxt.innerHTML = '🚚 Add <strong>' + inr(threshold - subtotal) + '</strong> more for <strong>FREE Delivery</strong>';
         } else {
           statusTxt.innerHTML = '✨ <strong>FREE Express Delivery Unlocked!</strong> Dispatched fresh from Kodagu.';
         }

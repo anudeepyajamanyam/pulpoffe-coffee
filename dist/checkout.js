@@ -92,27 +92,41 @@
     }
   }
 
-  const shipping = subtotal >= 1000 ? 0 : 60;
-  const grandTotal = subtotal + shipping;
+  let shippingThreshold = 1000;
+  let shippingFee = 60;
+  let shipping = subtotal >= shippingThreshold ? 0 : shippingFee;
+  let grandTotal = subtotal + shipping;
 
-  if ($('#summary-subtotal')) $('#summary-subtotal').textContent = inr(subtotal);
-  if ($('#summary-delivery')) $('#summary-delivery').textContent = shipping === 0 ? 'FREE' : inr(shipping);
-  if ($('#summary-grand-total')) $('#summary-grand-total').textContent = inr(grandTotal);
-  if ($('#checkout-pay-btn')) $('#checkout-pay-btn').textContent = `Proceed to Secure Payment (${inr(grandTotal)}) →`;
-  if ($('#step-shipping-tag')) $('#step-shipping-tag').textContent = shipping === 0 ? 'FREE' : inr(shipping);
+  function updateSummaryTotals() {
+    shipping = subtotal >= shippingThreshold ? 0 : shippingFee;
+    grandTotal = subtotal + shipping;
+    if ($('#summary-subtotal')) $('#summary-subtotal').textContent = inr(subtotal);
+    if ($('#summary-delivery')) $('#summary-delivery').textContent = shipping === 0 ? 'FREE' : inr(shipping);
+    if ($('#summary-grand-total')) $('#summary-grand-total').textContent = inr(grandTotal);
+    if ($('#checkout-pay-btn')) $('#checkout-pay-btn').textContent = `Proceed to Secure Payment (${inr(grandTotal)}) →`;
+    if ($('#step-shipping-tag')) $('#step-shipping-tag').textContent = shipping === 0 ? 'FREE' : inr(shipping);
 
-  const deliveryAlert = $('#checkout-delivery-alert');
-  const deliveryText = $('#checkout-delivery-text');
-  if (deliveryAlert && deliveryText) {
-    if (subtotal >= 1000) {
-      deliveryAlert.style.background = 'rgba(46, 125, 50, 0.1)';
-      deliveryAlert.style.borderColor = 'rgba(46, 125, 50, 0.3)';
-      deliveryText.innerHTML = '🎉 <strong>Free Express Delivery applied!</strong> Direct from Kodagu estates.';
-    } else {
-      const remaining = 1000 - subtotal;
-      deliveryText.textContent = `Add ${inr(remaining)} more for FREE Express Delivery`;
+    const deliveryAlert = $('#checkout-delivery-alert');
+    const deliveryText = $('#checkout-delivery-text');
+    if (deliveryAlert && deliveryText) {
+      if (subtotal >= shippingThreshold) {
+        deliveryAlert.style.background = 'rgba(46, 125, 50, 0.1)';
+        deliveryAlert.style.borderColor = 'rgba(46, 125, 50, 0.3)';
+        deliveryText.innerHTML = '🎉 <strong>Free Express Delivery applied!</strong> Direct from Kodagu estates.';
+      } else {
+        const remaining = shippingThreshold - subtotal;
+        deliveryText.textContent = `Add ${inr(remaining)} more for FREE Express Delivery`;
+      }
     }
   }
+  updateSummaryTotals();
+
+  fetch('/api/store-config').then(r => r.ok ? r.json() : null).then(cfg => {
+    if (!cfg) return;
+    if (Number.isFinite(Number(cfg.freeShippingThreshold))) shippingThreshold = Number(cfg.freeShippingThreshold);
+    if (Number.isFinite(Number(cfg.shippingFee))) shippingFee = Number(cfg.shippingFee);
+    updateSummaryTotals();
+  }).catch(() => {});
 
   // Auto-fill details from localStorage (logged in or saved customer)
   function autofillUser() {
