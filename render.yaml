@@ -10,3 +10,11 @@ services:
         value: 22.11.0
       - key: ADMIN_EMAILS
         value: admin@pulpoffe.com
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: SIGNING_SECRET
+        sync: false
