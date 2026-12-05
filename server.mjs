@@ -59,6 +59,9 @@ if (!db.prepare("SELECT name FROM sqlite_master WHERE name='users'").get()) {
 if (!db.prepare("SELECT name FROM sqlite_master WHERE name='orders'").get()) {
   db.exec(readFileSync(join(root, 'drizzle/0004_orders.sql'), 'utf8'));
 }
+if (!db.prepare("PRAGMA table_info(products)").all().some(c => c.name === 'images_json')) {
+  db.exec(readFileSync(join(root, 'drizzle/0005_product_images.sql'), 'utf8'));
+}
 
 // Import worker
 const { default: worker } = await import(pathToFileURL(join(root, 'dist/server/index.js')).href);
@@ -136,7 +139,7 @@ const server = createServer(async (req, res) => {
       let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > 250000) {
+        if (size > 1000000) {
           res.writeHead(413, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: 'Payload too large' }));
           return;

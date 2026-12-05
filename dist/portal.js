@@ -801,6 +801,64 @@ if (isAdmin) {
     if ($('#kpi-products-count')) $('#kpi-products-count').textContent = String(products.length);
   }
 
+  let formImages = [];
+
+  function renderFormImagesGallery() {
+    const gallery = $('#prod-images-gallery');
+    if (!gallery) return;
+    gallery.replaceChildren();
+    if (!formImages.length) {
+      const empty = document.createElement('span');
+      empty.style.cssText = 'font-size:0.8rem;color:var(--muted)';
+      empty.textContent = 'No photos yet. Upload one or more photos below.';
+      gallery.append(empty);
+      return;
+    }
+    formImages.forEach((src, idx) => {
+      const item = document.createElement('div');
+      item.style.cssText = 'position:relative;width:82px;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--alt);display:flex;flex-direction:column;align-items:center;gap:4px';
+
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = 'Photo ' + (idx + 1);
+      img.style.cssText = 'width:68px;height:68px;object-fit:contain;border-radius:4px;background:#fff';
+
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;width:100%;font-size:0.68rem';
+      if (idx === 0) {
+        const badge = document.createElement('span');
+        badge.textContent = 'Primary';
+        badge.style.cssText = 'background:var(--ink);color:#fff;padding:1px 5px;border-radius:4px;font-weight:600';
+        row.append(badge);
+      } else {
+        const mkPrimary = document.createElement('button');
+        mkPrimary.type = 'button';
+        mkPrimary.textContent = '↑ 1st';
+        mkPrimary.title = 'Make Primary Photo';
+        mkPrimary.style.cssText = 'background:none;border:none;color:var(--accent);cursor:pointer;padding:0;font-size:0.68rem;font-weight:600';
+        mkPrimary.addEventListener('click', () => {
+          const picked = formImages.splice(idx, 1)[0];
+          formImages.unshift(picked);
+          renderFormImagesGallery();
+        });
+        row.append(mkPrimary);
+      }
+      const rem = document.createElement('button');
+      rem.type = 'button';
+      rem.textContent = '✕';
+      rem.title = 'Remove photo';
+      rem.style.cssText = 'background:none;border:none;color:#c0392b;cursor:pointer;padding:0 2px;font-weight:700;font-size:0.78rem';
+      rem.addEventListener('click', () => {
+        formImages.splice(idx, 1);
+        renderFormImagesGallery();
+      });
+      row.append(rem);
+
+      item.append(img, row);
+      gallery.append(item);
+    });
+  }
+
   function openProductForm(p = null) {
     const form = $('#admin-product-form');
     if (!form) return;
@@ -812,12 +870,17 @@ if (isAdmin) {
     $('#prod-pack').value = p ? (p.pack || '100g pouch') : '100g pouch';
     $('#prod-price').value = p && p.price != null ? p.price : '';
     $('#prod-note').value = p ? (p.note || '') : '';
-    const imgVal = p ? (p.image || 'media/products/gold-caramel.webp') : 'media/products/gold-caramel.webp';
-    $('#prod-image').value = imgVal;
-    if ($('#prod-image-preview')) $('#prod-image-preview').src = imgVal;
+    const existingImgs = Array.isArray(p?.images) && p.images.length
+      ? [...p.images]
+      : (p?.image ? [p.image] : ['media/products/gold-caramel.webp']);
+    formImages = existingImgs.slice(0, 6);
+    renderFormImagesGallery();
+    $('#prod-image').value = '';
     if ($('#prod-image-file')) $('#prod-image-file').value = '';
     if ($('#prod-image-meta')) {
-      $('#prod-image-meta').textContent = p ? 'Current product image loaded (upload a file to replace)' : 'Default packshot (upload your own image)';
+      $('#prod-image-meta').textContent = p
+        ? `${formImages.length} photo(s) loaded — upload more or remove any above`
+        : 'Default packshot added — upload additional photos for auto-slide';
     }
     if ($('#prod-form-status')) $('#prod-form-status').textContent = '';
     form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1176,37 +1239,54 @@ if (isAdmin) {
     if ($('#admin-product-form')) $('#admin-product-form').hidden = true;
   });
 
-  $('#prod-image')?.addEventListener('input', e => {
-    const val = e.target.value.trim();
-    if (val && $('#prod-image-preview')) $('#prod-image-preview').src = val;
+  $('#prod-add-path-btn')?.addEventListener('click', () => {
+    const val = $('#prod-image')?.value.trim();
+    if (!val) return;
+    if (formImages.length >= 6) {
+      if ($('#prod-image-meta')) $('#prod-image-meta').textContent = 'Maximum 6 photos per product.';
+      return;
+    }
+    formImages.push(val);
+    $('#prod-image').value = '';
+    renderFormImagesGallery();
+    if ($('#prod-image-meta')) $('#prod-image-meta').textContent = `${formImages.length} photo(s) ready`;
   });
 
   $('#prod-image-file')?.addEventListener('change', e => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if ($('#prod-image-meta')) $('#prod-image-meta').textContent = 'Compressing ' + file.name + '…';
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxSide = 480;
-        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        let dataUrl = canvas.toDataURL('image/webp', 0.85);
-        if (!dataUrl.startsWith('data:image/webp')) {
-          dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-        }
-        $('#prod-image').value = dataUrl;
-        if ($('#prod-image-preview')) $('#prod-image-preview').src = dataUrl;
-        if ($('#prod-image-meta')) $('#prod-image-meta').textContent = `Uploaded: ${file.name} (${Math.round(dataUrl.length / 1024)} KB)`;
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const available = Math.max(0, 6 - formImages.length);
+    const batch = files.slice(0, available);
+    if (!batch.length) {
+      if ($('#prod-image-meta')) $('#prod-image-meta').textContent = 'Maximum 6 photos reached. Remove one to add more.';
+      return;
+    }
+    if ($('#prod-image-meta')) $('#prod-image-meta').textContent = `Compressing ${batch.length} photo(s)…`;
+    let done = 0;
+    for (const file of batch) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 480;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          let dataUrl = canvas.toDataURL('image/webp', 0.84);
+          if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+          formImages.push(dataUrl);
+          done++;
+          renderFormImagesGallery();
+          if (done === batch.length && $('#prod-image-meta')) {
+            $('#prod-image-meta').textContent = `${formImages.length} photo(s) ready for auto-slide`;
+          }
+        };
+        img.src = reader.result;
       };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
+      reader.readAsDataURL(file);
+    }
   });
 
   $('#admin-product-form')?.addEventListener('submit', async e => {
@@ -1217,13 +1297,18 @@ if (isAdmin) {
     if (saveBtn) saveBtn.disabled = true;
     if (status) status.textContent = 'Saving product…';
     try {
+      const typedPath = $('#prod-image')?.value.trim();
+      if (typedPath && formImages.length < 6 && !formImages.includes(typedPath)) {
+        formImages.push(typedPath);
+      }
       const body = {
         name: $('#prod-name').value.trim(),
         group: $('#prod-group').value,
         pack: $('#prod-pack').value.trim(),
         price: Number($('#prod-price').value),
         note: $('#prod-note').value.trim(),
-        image: $('#prod-image').value.trim()
+        image: formImages[0] || '',
+        images: formImages
       };
       if (editId) {
         await api('/api/admin/products/' + encodeURIComponent(editId), { method: 'PUT', body: JSON.stringify(body) });

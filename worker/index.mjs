@@ -142,8 +142,23 @@ async function management(request, env, path, user) {
   }
   if (request.method === 'GET') {
     if (path === '/api/products') {
-      const rows = await db.prepare('SELECT id, category AS "group", name, note, pack, price, image FROM products ORDER BY rowid').all();
-      return json({products:rows.results});
+      const rows = await db.prepare('SELECT id, category AS "group", name, note, pack, price, image, images_json FROM products ORDER BY rowid').all();
+      const products = (rows.results || []).map(row => {
+        let images = [];
+        try { images = JSON.parse(row.images_json || '[]'); } catch {}
+        if (!Array.isArray(images) || !images.length) images = row.image ? [row.image] : [];
+        return {
+          id: row.id,
+          group: row.group,
+          name: row.name,
+          note: row.note,
+          pack: row.pack,
+          price: row.price,
+          image: images[0] || row.image || '',
+          images
+        };
+      });
+      return json({ products });
     }
     if (path === '/api/site-content') {
       const row = await db.prepare("SELECT value FROM site_settings WHERE key='content'").first();
@@ -162,7 +177,7 @@ async function management(request, env, path, user) {
     const result = await db.prepare('DELETE FROM products WHERE id=?').bind(id).run();
     return result.meta.changes ? json({removed:true}) : json({error:'Product no longer exists.'},404);
   }
-  const payload = await readBody(request,180000);
+  const payload = await readBody(request, 900000);
   if (payload.error) return payload.error;
   const value = payload.value;
   if (productPath && ((!id && request.method === 'POST') || (id && request.method === 'PUT'))) {
@@ -171,21 +186,55 @@ async function management(request, env, path, user) {
         typeof note !== 'string' || note.length>600 || typeof pack !== 'string' || pack.length>80 ||
         (price !== null && (!Number.isFinite(price) || price <= 0 || price>10000000 || Math.abs(price*100-Math.round(price*100))>.00001)))
       return json({error:'Check the product name, collection, pack and INR price.'},400);
-    let image=value.image;
-    if(image===undefined && id){image=(await db.prepare('SELECT image FROM products WHERE id=?').bind(id).first())?.image||'';}
-    image=typeof image==='string'?image.trim():'';
-    const isMediaPath = /^media\/[a-zA-Z0-9_./-]+\.(webp|jpg|jpeg|png|svg)$/.test(image);
-    const isDataUri = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(image);
-    if(image && !isMediaPath && !isDataUri) return json({error:'Choose a valid media/... path or JPEG/WebP image.'},400);
-    if(isDataUri){if(image.length>160000) return json({error:'Image file is too large.'},400); const bytes=atob(image.split(',')[1]);if(!(bytes.startsWith('\xff\xd8\xff')||(bytes.startsWith('RIFF')&&bytes.slice(8,12)==='WEBP')))return json({error:'Invalid image file.'},400);}
-    const fields=[group,name.trim(),note.trim(),pack.trim(),price,image];
+
+    const validateImg = (raw) => {
+      const img = typeof raw === 'string' ? raw.trim() : '';
+      if (!img) return { val: '' };
+      const isMediaPath = /^media\/[a-zA-Z0-9_./-]+\.(webp|jpg|jpeg|png|svg)$/.test(img);
+      const isDataUri = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(img);
+      if (!isMediaPath && !isDataUri) return { error: 'Choose a valid media/... path or JPEG/WebP image.' };
+      if (isDataUri) {
+        if (img.length > 160000) return { error: 'Each image file must be under 160 KB.' };
+        const bytes = atob(img.split(',')[1]);
+        if (!(bytes.startsWith('\xff\xd8\xff') || (bytes.startsWith('RIFF') && bytes.slice(8, 12) === 'WEBP'))) {
+          return { error: 'Invalid image file.' };
+        }
+      }
+      return { val: img };
+    };
+
+    let images = [];
+    if (Array.isArray(value.images)) {
+      if (value.images.length > 6) return json({ error: 'Upload up to 6 photos per product.' }, 400);
+      for (const raw of value.images) {
+        const res = validateImg(raw);
+        if (res.error) return json({ error: res.error }, 400);
+        if (res.val) images.push(res.val);
+      }
+    }
+    let image = value.image;
+    if (image === undefined && id && !images.length) {
+      const existing = await db.prepare('SELECT image, images_json FROM products WHERE id=?').bind(id).first();
+      image = existing?.image || '';
+      try { const exImgs = JSON.parse(existing?.images_json || '[]'); if (Array.isArray(exImgs) && exImgs.length) images = exImgs; } catch {}
+    } else if (image !== undefined) {
+      const res = validateImg(image);
+      if (res.error) return json({ error: res.error }, 400);
+      image = res.val;
+    }
+    if (!images.length && image) images = [image];
+    if (images.length) image = images[0];
+    image = typeof image === 'string' ? image : '';
+    const imagesJson = JSON.stringify(images);
+
+    const fields=[group,name.trim(),note.trim(),pack.trim(),price,image,imagesJson];
     if (id) {
-      const result=await db.prepare('UPDATE products SET category=?,name=?,note=?,pack=?,price=?,image=? WHERE id=?').bind(...fields,id).run();
-      return result.meta.changes ? json({id}) : json({error:'Product no longer exists.'},404);
+      const result=await db.prepare('UPDATE products SET category=?,name=?,note=?,pack=?,price=?,image=?,images_json=? WHERE id=?').bind(...fields,id).run();
+      return result.meta.changes ? json({id, images}) : json({error:'Product no longer exists.'},404);
     }
     const newId=crypto.randomUUID();
-    await db.prepare('INSERT INTO products(category,name,note,pack,price,image,id) VALUES(?,?,?,?,?,?,?)').bind(...fields,newId).run();
-    return json({id:newId},201);
+    await db.prepare('INSERT INTO products(category,name,note,pack,price,image,images_json,id) VALUES(?,?,?,?,?,?,?,?)').bind(...fields,newId).run();
+    return json({id:newId, images},201);
   }
   if (path==='/api/admin/site-content' && request.method==='PUT') {
     const copy={};
@@ -208,6 +257,7 @@ async function management(request, env, path, user) {
 async function ensureTables(db) {
   if (!db?.prepare) return;
   try {
+    try { await db.prepare("ALTER TABLE products ADD COLUMN images_json TEXT NOT NULL DEFAULT '[]'").run(); } catch {}
     await db.prepare(`CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY NOT NULL,
       name TEXT NOT NULL,

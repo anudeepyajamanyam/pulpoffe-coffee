@@ -430,7 +430,8 @@ async function loadProducts() {
             price: basePrice,
             prices,
             flavorNotes: base?.flavorNotes || ['Single-Origin', 'Kodagu Estate'],
-            image: dbp.image || base?.image || 'media/products/gold-caramel.webp'
+            image: dbp.image || base?.image || 'media/products/gold-caramel.webp',
+            images: Array.isArray(dbp.images) && dbp.images.length ? dbp.images : [dbp.image || base?.image || 'media/products/gold-caramel.webp']
           };
         });
         // Keep OFFICIAL_PRODUCTS updated so resolveProduct() & basket use live DB prices
@@ -1360,16 +1361,54 @@ if ($('#product-grid')) {
       let activeSize = '100g';
       const getActivePrice = () => p.prices?.[activeSize] ?? p.price;
 
-      // Image header (clickable -> product.html)
+      // Image header (clickable -> product.html, auto-slides when multiple photos)
       const imgWrap = document.createElement('div');
       imgWrap.className = 'product-card-img-wrap';
       imgWrap.style.cursor = 'pointer';
-      
-      const img = document.createElement('img');
-      img.src = p.image || 'media/products/gold-choco-orange.webp';
-      img.alt = `${p.name} packaging`;
-      img.loading = 'lazy';
-      imgWrap.append(img);
+      imgWrap.style.position = 'relative';
+
+      const slideImgs = (Array.isArray(p.images) && p.images.length > 0)
+        ? p.images
+        : [p.image || 'media/products/gold-choco-orange.webp'];
+
+      if (slideImgs.length === 1) {
+        const img = document.createElement('img');
+        img.src = slideImgs[0];
+        img.alt = `${p.name} packaging`;
+        img.loading = 'lazy';
+        imgWrap.append(img);
+      } else {
+        let slideIdx = 0;
+        let paused = false;
+        const imgEls = slideImgs.map((src, idx) => {
+          const im = document.createElement('img');
+          im.src = src;
+          im.alt = `${p.name} photo ${idx + 1}`;
+          im.loading = idx === 0 ? 'eager' : 'lazy';
+          im.style.cssText = `position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:12px;transition:opacity 0.55s ease;opacity:${idx === 0 ? 1 : 0};pointer-events:none`;
+          imgWrap.append(im);
+          return im;
+        });
+
+        const dotsWrap = document.createElement('div');
+        dotsWrap.style.cssText = 'position:absolute;bottom:8px;right:10px;display:flex;gap:5px;z-index:3;background:rgba(22,14,10,0.55);padding:3px 7px;border-radius:10px';
+        const dotEls = slideImgs.map((_, idx) => {
+          const dot = document.createElement('span');
+          dot.style.cssText = `width:6px;height:6px;border-radius:50%;transition:all 0.25s ease;background:${idx === 0 ? '#D4AF37' : 'rgba(255,255,255,0.45)'}`;
+          dotsWrap.append(dot);
+          return dot;
+        });
+        imgWrap.append(dotsWrap);
+
+        imgWrap.addEventListener('mouseenter', () => { paused = true; });
+        imgWrap.addEventListener('mouseleave', () => { paused = false; });
+        setInterval(() => {
+          if (paused || !document.body.contains(imgWrap)) return;
+          slideIdx = (slideIdx + 1) % imgEls.length;
+          imgEls.forEach((el, i) => { el.style.opacity = i === slideIdx ? '1' : '0'; });
+          dotEls.forEach((d, i) => { d.style.background = i === slideIdx ? '#D4AF37' : 'rgba(255,255,255,0.45)'; });
+        }, 3200);
+      }
 
       imgWrap.addEventListener('click', () => {
         window.location.href = `product.html?id=${p.id}&size=${activeSize}`;

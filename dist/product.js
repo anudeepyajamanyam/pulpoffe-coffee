@@ -49,12 +49,70 @@
   $('#crumb-range').textContent = product.range.split('·')[0].trim();
   $('#crumb-name').textContent = product.name;
 
-  // Populate Gallery
+  // Populate Gallery & Auto-Slide
   $('#p-badge').textContent = product.range;
   $('#p-image').src = product.image || 'media/products/gold-caramel.webp';
   $('#p-image').alt = `${product.name} Single-Origin Kodagu Coffee Packaging`;
   $('#p-origin').textContent = product.origin || 'Kodagu, Karnataka';
   $('#p-rating').textContent = `★ ${product.rating || '4.8'} / 5.0`;
+
+  let galleryTimer = null;
+  function initGallery(imagesArr) {
+    if (galleryTimer) { clearInterval(galleryTimer); galleryTimer = null; }
+    const imgs = (Array.isArray(imagesArr) && imagesArr.length) ? imagesArr : [product.image || 'media/products/gold-caramel.webp'];
+    let cur = 0;
+    const mainImg = $('#p-image');
+    const thumbsHost = $('#p-thumbs');
+    if (mainImg) {
+      mainImg.style.transition = 'opacity 0.28s ease';
+      mainImg.src = imgs[0];
+    }
+    if (!thumbsHost) return;
+    thumbsHost.replaceChildren();
+    if (imgs.length <= 1) return;
+
+    const thumbBtns = imgs.map((src, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.style.cssText = `width:52px;height:52px;padding:3px;border-radius:6px;background:var(--alt);cursor:pointer;border:2px solid ${idx === 0 ? 'var(--honey)' : 'var(--line)'}`;
+      const im = document.createElement('img');
+      im.src = src;
+      im.alt = `${product.name} thumbnail ${idx + 1}`;
+      im.style.cssText = 'width:100%;height:100%;object-fit:contain';
+      btn.append(im);
+      btn.addEventListener('click', () => showSlide(idx));
+      thumbsHost.append(btn);
+      return btn;
+    });
+
+    function showSlide(nextIdx) {
+      cur = nextIdx;
+      if (mainImg) mainImg.src = imgs[cur];
+      thumbBtns.forEach((b, i) => { b.style.borderColor = i === cur ? 'var(--honey)' : 'var(--line)'; });
+    }
+
+    let paused = false;
+    const sticky = document.querySelector('.product-gallery-sticky');
+    sticky?.addEventListener('mouseenter', () => { paused = true; });
+    sticky?.addEventListener('mouseleave', () => { paused = false; });
+    galleryTimer = setInterval(() => {
+      if (!paused) showSlide((cur + 1) % imgs.length);
+    }, 3500);
+  }
+  initGallery(product.images);
+
+  // Sync live DB product edits & multi-images from /api/products
+  fetch('/api/products').then(r => r.ok ? r.json() : null).then(data => {
+    const dbp = data?.products?.find(x => x.id === product.id);
+    if (!dbp) return;
+    if (dbp.name) { product.name = dbp.name; $('#p-title').textContent = dbp.name; $('#crumb-name').textContent = dbp.name; }
+    if (dbp.note) { product.description = dbp.note; $('#p-desc').textContent = dbp.note; }
+    if (Array.isArray(dbp.images) && dbp.images.length) {
+      product.images = dbp.images;
+      product.image = dbp.images[0];
+      initGallery(dbp.images);
+    }
+  }).catch(() => {});
 
   // Populate Info
   $('#p-collection-tag').textContent = product.range;

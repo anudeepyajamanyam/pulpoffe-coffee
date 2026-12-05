@@ -201,18 +201,19 @@
               <input type="text" id="prod-note" required placeholder="Dark cocoa with vibrant zesty orange">
             </div>
             <div class="checkout-form-group" style="grid-column:1/-1">
-              <label>Product Image (Current / Upload New)</label>
-              <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px">
-                <img id="prod-image-preview" src="media/products/gold-caramel.webp" alt="Product preview" style="width:72px;height:72px;object-fit:contain;border-radius:6px;background:var(--alt);border:1px solid var(--line);padding:4px;flex-shrink:0">
-                <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:6px">
-                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                    <label for="prod-image-file" class="btn s" style="min-height:34px;padding:0 12px;font-size:0.82rem;cursor:pointer;display:inline-flex;align-items:center">
-                      Upload New Image…
-                    </label>
-                    <input type="file" id="prod-image-file" accept="image/jpeg,image/webp,image/png" style="display:none">
-                    <span id="prod-image-meta" style="font-size:0.78rem;color:var(--muted)">Showing current image</span>
-                  </div>
-                  <input type="text" id="prod-image" placeholder="media/products/gold-choco-orange.webp" style="height:34px;font-size:0.8rem">
+              <label>Product Photos (Up to 6 photos · Auto-slides on Shop &amp; Product pages)</label>
+              <div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px">
+                <div id="prod-images-gallery" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"></div>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                  <label for="prod-image-file" class="btn s" style="min-height:34px;padding:0 12px;font-size:0.82rem;cursor:pointer;display:inline-flex;align-items:center">
+                    + Upload Photos (Multiple)…
+                  </label>
+                  <input type="file" id="prod-image-file" accept="image/jpeg,image/webp,image/png" multiple style="display:none">
+                  <span id="prod-image-meta" style="font-size:0.78rem;color:var(--muted)">Showing current photos</span>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <input type="text" id="prod-image" placeholder="Or paste media/products/... path and click Add" style="height:34px;font-size:0.8rem;flex:1">
+                  <button type="button" id="prod-add-path-btn" class="btn s" style="min-height:34px;padding:0 12px;font-size:0.78rem;white-space:nowrap">+ Add Path</button>
                 </div>
               </div>
             </div>

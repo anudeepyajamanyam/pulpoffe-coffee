@@ -1,0 +1,1 @@
+ALTER TABLE products ADD COLUMN images_json TEXT NOT NULL DEFAULT '[]';
