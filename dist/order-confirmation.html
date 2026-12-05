@@ -4,10 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Order Confirmation · Pulpoffe Single-Origin Kodagu Coffee</title>
+  <meta name="referrer" content="no-referrer">
   <meta name="description" content="Thank you for ordering Pulpoffe artisanal Kodagu coffee. Your receipt and order details.">
   <link rel="icon" href="assets/pulpoffe-mark-light.svg">
   <link rel="stylesheet" href="brand/v2-tokens.css">
   <style>
+    [hidden] { display: none !important; }
+    .receipt-actions { flex-wrap: wrap; }
+    #tracking-link { width: 100%; }
+    #receipt-loading { text-align: center; padding: 2rem 0; }
+    #receipt-spinner {
+      display: block;
+      width: 2.5rem;
+      height: 2.5rem;
+      margin: 0 auto;
+      border: 3px solid #e5d7c4;
+      border-top-color: #9a642e;
+      border-radius: 50%;
+      animation: receipt-spin .8s linear infinite;
+    }
+    @keyframes receipt-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #receipt-spinner { animation: none; } }
     .receipt-page {
       background: var(--bg);
       min-height: 100vh;
@@ -300,6 +317,13 @@
 
   <!-- RECEIPT MAIN CONTENT -->
   <main class="receipt-container">
+    <div id="receipt-loading" role="status" aria-live="polite">
+      <span id="receipt-spinner" aria-hidden="true"></span>
+      <p id="receipt-message">Checking your order…</p>
+      <button type="button" id="receipt-check" class="btn s" hidden>Check payment status</button>
+      <a id="receipt-retry" class="btn s" hidden>View retry options</a>
+    </div>
+    <div id="receipt-content" hidden>
     <div class="success-banner">
       <div class="success-icon-badge">✓</div>
       <div class="success-content">
@@ -399,6 +423,14 @@
           </div>
         </div>
 
+        <div class="receipt-actions" id="tracking-actions" hidden>
+          <a class="btn p" id="track-order">Track order</a>
+          <button type="button" class="btn s" id="copy-tracking">Copy link</button>
+          <button type="button" class="btn s" id="share-tracking">Share</button>
+        </div>
+        <input id="tracking-link" aria-label="Order tracking link" readonly hidden>
+        <p id="tracking-feedback" role="status"></p>
+
         <!-- ACTION BUTTONS -->
         <div class="receipt-actions">
           <button class="btn p" onclick="window.print()" style="flex:1;cursor:pointer">
@@ -414,6 +446,7 @@
           </a>
         </div>
       </div>
+    </div>
     </div>
   </main>
 
@@ -442,69 +475,58 @@
     </div>
   </footer>
 
+  <script src="order-flow.js"></script>
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
 
-    // Load order data from backend API first, falling back to localStorage
-    (async function initReceipt() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const reqId = urlParams.get('orderId');
+    const reqId = new URLSearchParams(location.search).get('orderId');
+    const loading = document.getElementById('receipt-loading');
+    const message = document.getElementById('receipt-message');
+    const spinner = document.getElementById('receipt-spinner');
+    const check = document.getElementById('receipt-check');
+    const retry = document.getElementById('receipt-retry');
+    check.addEventListener('click', () => initReceipt(true));
 
-      let order = null;
-      if (reqId) {
-        try {
-          const r = await fetch('/api/orders/' + encodeURIComponent(reqId));
-          if (r.ok) {
-            const data = await r.json();
-            if (data?.order) {
-              order = {
-                ...data.order,
-                paymentId: data.order.rzpPaymentId || data.order.paymentId,
-                date: data.order.paidAt || data.order.createdAt
-              };
-            }
-          }
-        } catch {}
-      }
-
-      if (!order) {
-        try {
-          const latest = localStorage.getItem('pulpoffe_latest_order');
-          if (latest) {
-            const parsed = JSON.parse(latest);
-            if (!reqId || parsed.orderId === reqId) order = parsed;
-          }
-          if (!order) {
-            const list = JSON.parse(localStorage.getItem('pulpoffe_orders_v1') || '[]');
-            if (reqId) {
-              order = list.find(o => o.orderId === reqId);
-            } else if (list.length > 0) {
-              order = list[0];
-            }
-          }
-        } catch (e) {
-          console.error('Error loading order:', e);
+    async function initReceipt(retryVerification = false) {
+      check.hidden = true;
+      retry.hidden = true;
+      spinner.hidden = false;
+      message.textContent = 'Checking your order…';
+      let result;
+      try {
+        result = reqId ? await orderFlow.get(reqId) : null;
+        if (retryVerification && ['created', 'attempted'].includes(result?.order.status)) {
+          await orderFlow.verifyPayment(reqId);
+          result = await orderFlow.get(reqId);
         }
+      } catch {
+        message.textContent = 'We couldn’t check your order. Please try again.';
+        check.hidden = false;
+        return;
+      } finally {
+        spinner.hidden = true;
       }
-
-      // Fallback demo order if visited directly without state
-      if (!order) {
-        order = {
-          orderId: reqId || 'PLF-' + Math.floor(100000 + Math.random() * 900000),
-          paymentId: 'pay_demo_verified',
-          date: new Date().toISOString(),
-          customer: { name: 'Valued Coffee Enthusiast', phone: '+91 98765 43210', email: 'guest@pulpoffe.in' },
-          address: { street: '12 Estate Lane, MG Road', city: 'Bengaluru', state: 'Karnataka', pincode: '560001' },
-          items: [
-            { id: 'gold-choco-orange-200g', name: 'Choco Orange', pack: '200g', qty: 1, price: 473 },
-            { id: 'silver-prime70-200g', name: 'Prime 70/30 Filter Blend', pack: '200g', qty: 1, price: 347 }
-          ],
-          subtotal: 820,
-          tax: 39.05,
-          shipping: 60,
-          total: 880
-        };
+      if (!result) {
+        message.textContent = 'This receipt is unavailable. Open it from your checkout tab or sign in to the account used to place the order.';
+        return;
       }
+      const order = result.order;
+      if (order.status !== 'paid') {
+        const failed = order.status === 'failed';
+        message.textContent = failed ? 'Payment was not completed.' : order.status === 'refunded'
+          ? 'This payment has been refunded.' : 'We’re still confirming your payment.';
+        check.hidden = order.status === 'refunded';
+        if (failed) {
+          retry.href = orderFlow.page('order-failed', reqId);
+          retry.hidden = false;
+        }
+        return;
+      }
+      sessionStorage.removeItem('pulpoffe_payment_check:' + reqId);
+      orderFlow.clearBasket(reqId);
+      order.paymentId = order.rzpPaymentId;
+      order.date = order.paidAt;
+      if (result.trackingToken) orderFlow.setupTracking(reqId, result.trackingToken);
 
       // Populate DOM
       document.getElementById('order-ref-display').textContent = '#' + order.orderId;
@@ -613,7 +635,10 @@
       }
 
       document.getElementById('order-total-display').textContent = '₹' + grandTotal.toLocaleString('en-IN');
-    })();
+      loading.hidden = true;
+      document.getElementById('receipt-content').hidden = false;
+    }
+    initReceipt();
   </script>
 <script src="feedback.js"></script>
 </body>

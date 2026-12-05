@@ -95,18 +95,18 @@
       <!-- LEFT COLUMN: Step-by-Step Flow -->
       <div>
         <!-- Sign-In / Google One-Tap Callout (Levista style) -->
-        <div id="checkout-auth-banner" style="background:#FFFFFF;border:1px solid var(--line);border-radius:8px;padding:12px 18px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,0.02)">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-            <div style="display:flex;align-items:center;gap:10px">
-              <span style="font-size:1.15rem">☕</span>
+        <div id="checkout-auth-banner" style="background:#FFFFFF;border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:16px;box-shadow:0 1px 6px rgba(0,0,0,0.02)">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+            <div style="display:flex;align-items:center;gap:10px;flex:1 1 200px;min-width:0">
+              <span style="font-size:1.15rem;flex-shrink:0">☕</span>
               <div>
-                <strong id="chk-auth-title" style="display:block;font-size:0.86rem;color:var(--ink);line-height:1.2">Checking out as Guest</strong>
-                <span id="chk-auth-subtitle" style="font-size:0.75rem;color:var(--muted)">Saved delivery profile makes re-orders instant.</span>
+                <strong id="chk-auth-title" style="display:block;font-size:0.88rem;color:var(--ink);line-height:1.25">Checking out as Guest</strong>
+                <span id="chk-auth-subtitle" style="font-size:0.76rem;color:var(--muted);display:block">Saved delivery profile makes re-orders instant.</span>
               </div>
             </div>
-            <div style="display:flex;align-items:center;gap:8px" id="chk-auth-actions">
-              <button type="button" id="chk-google-btn" class="google-signin-btn" style="width:auto;padding:5px 12px;font-size:0.78rem">
-                <svg width="14" height="14" viewBox="0 0 48 48">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap" id="chk-auth-actions">
+              <button type="button" id="chk-google-btn" class="google-signin-btn" style="width:auto;height:36px;padding:0 14px;font-size:0.8rem;white-space:nowrap;display:inline-flex;align-items:center;gap:6px">
+                <svg width="14" height="14" viewBox="0 0 48 48" style="flex-shrink:0">
                   <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
                   <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
                   <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
@@ -114,7 +114,7 @@
                 </svg>
                 <span>Google 1-Click Fill</span>
               </button>
-              <a href="account.html" class="btn s" style="min-height:30px;padding:0 10px;font-size:0.75rem">Sign In</a>
+              <a href="account.html" class="btn s" style="height:36px;min-height:36px;padding:0 14px;font-size:0.8rem;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Sign In</a>
             </div>
           </div>
         </div>
@@ -281,6 +281,31 @@
     </div>
   </main>
 
+  <!-- Payment Verification Full-Screen Loader -->
+  <div id="checkout-verifying-overlay" role="status" aria-live="polite" hidden style="position:fixed;inset:0;z-index:9999;background:rgba(250,247,242,0.94);backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center">
+    <div style="width:52px;height:52px;border:3.5px solid rgba(201,165,107,0.28);border-top-color:#c9a56b;border-radius:50%;animation:plfSpin 0.8s linear infinite;margin-bottom:18px"></div>
+    <h2 id="verifying-overlay-title" style="font-family:var(--disp);font-size:1.45rem;margin:0 0 8px;color:var(--ink)">Verifying your payment…</h2>
+    <p id="verifying-overlay-sub" style="margin:0;color:var(--muted);font-size:0.92rem;max-width:380px;line-height:1.5">
+      Please do not refresh or close this tab while we confirm your order and prepare your receipt.
+    </p>
+  </div>
+  <style>
+    @keyframes plfSpin { to { transform: rotate(360deg); } }
+    #chk-auth-actions > a,
+    #chk-auth-actions > button {
+      box-sizing: border-box;
+      height: 48px !important;
+      min-height: 48px !important;
+    }
+    @media (max-width: 360px) {
+      #chk-auth-actions { width: 100%; }
+      #chk-auth-actions > * { flex: 1 1 auto; justify-content: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #checkout-verifying-overlay > div { animation: none !important; }
+    }
+  </style>
+
   <footer>
     <div class="w">
       <div>
@@ -309,6 +334,7 @@
 
   <script src="products-catalog.js"></script>
   <script src="feedback.js"></script>
+  <script src="order-flow.js"></script>
   <script src="checkout.js"></script>
 </body>
 </html>

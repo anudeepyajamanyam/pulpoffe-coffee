@@ -308,36 +308,40 @@
       const orderId = orderRes.orderId;
       const rzpOrderId = orderRes.rzpOrderId;
 
+      orderFlow.remember(orderId, orderRes.accessToken);
+      const confirmationUrl = orderFlow.page('order-confirmation', orderId);
+      if (orderRes.status === 'paid') {
+        sessionStorage.setItem('pulpoffe_checkout_pending', orderId);
+        orderFlow.clearBasket(orderId);
+        window.location.replace(confirmationUrl);
+        return;
+      }
+
       let paymentHandled = false;
       let paymentFailedReason = '';
 
+      function showVerifyingLoader(title, sub) {
+        const ov = $('#checkout-verifying-overlay');
+        if (!ov) return;
+        if (title && $('#verifying-overlay-title')) $('#verifying-overlay-title').textContent = title;
+        if (sub && $('#verifying-overlay-sub')) $('#verifying-overlay-sub').textContent = sub;
+        ov.hidden = false;
+        ov.style.display = 'flex';
+      }
       async function handleFailedOrCancelled(reasonText) {
         if (paymentHandled) return;
         paymentHandled = true;
+        showVerifyingLoader('Updating order status…', 'Redirecting you to your order summary with retry options.');
         try {
           await fetch('/api/orders/fail', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: orderFlow.headers(orderId),
+            signal: AbortSignal.timeout(8000),
             body: JSON.stringify({ orderId, razorpay_order_id: rzpOrderId, reason: reasonText })
           });
         } catch {}
-        try {
-          localStorage.setItem('pulpoffe_failed_order', JSON.stringify({
-            orderId,
-            rzpOrderId,
-            reason: reasonText,
-            date: new Date().toISOString(),
-            customer,
-            address: shippingAddress,
-            shippingAddress,
-            items,
-            subtotal,
-            shipping,
-            total: grandTotal
-          }));
-          sessionStorage.removeItem('pulpoffe_checkout_idem_key');
-        } catch {}
-        window.location.href = 'order-failed.html?orderId=' + encodeURIComponent(orderId) + '&reason=' + encodeURIComponent(reasonText);
+        sessionStorage.removeItem('pulpoffe_checkout_idem_key');
+        window.location.replace(orderFlow.page('order-failed', orderId));
       }
 
       const options = {
@@ -355,72 +359,10 @@
         },
         theme: { color: '#c9a56b' },
         handler: async function (response) {
+          if (paymentHandled) return;
           paymentHandled = true;
-          if (statusMsg) {
-            statusMsg.style.color = 'var(--accent)';
-            statusMsg.textContent = 'Verifying payment signature with Pulpoffe…';
-          }
-
-          const verifyRes = await fetch('/api/orders/verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              orderId,
-              razorpay_order_id: response.razorpay_order_id || rzpOrderId,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature || '',
-              fallbackOrder: { customer, shippingAddress, items, subtotal, shipping, total: grandTotal }
-            })
-          });
-          const verifyData = await verifyRes.json().catch(() => ({}));
-          if (!verifyRes.ok || !verifyData.verified) {
-            if (statusMsg) {
-              statusMsg.style.color = '#c0392b';
-              statusMsg.textContent = verifyData?.error || 'Payment verification failed. Contact support with your payment ID.';
-            }
-            if (payBtn) payBtn.disabled = false;
-            return;
-          }
-
-          if (statusMsg) {
-            statusMsg.style.color = '#2E7D32';
-            statusMsg.textContent = 'Payment verified! Packing your Kodagu coffee…';
-          }
-
-          const fullOrder = {
-            orderId,
-            rzpOrderId,
-            paymentId: response.razorpay_payment_id,
-            date: verifyData.order?.paidAt || new Date().toISOString(),
-            customer,
-            address: shippingAddress,
-            shippingAddress,
-            items,
-            subtotal: verifyData.order?.subtotal ?? subtotal,
-            tax: Math.round(((verifyData.order?.subtotal ?? subtotal) * 5 / 105) * 100) / 100,
-            shipping: verifyData.order?.shipping ?? shipping,
-            total: verifyData.order?.total ?? grandTotal
-          };
-
-          try {
-            const orders = JSON.parse(localStorage.getItem('pulpoffe_orders_v1') || '[]');
-            orders.unshift(fullOrder);
-            localStorage.setItem('pulpoffe_orders_v1', JSON.stringify(orders));
-            localStorage.setItem('pulpoffe_latest_order', JSON.stringify(fullOrder));
-            sessionStorage.removeItem('pulpoffe_checkout_idem_key');
-          } catch (e) {
-            console.error(e);
-          }
-
-          // Clear basket
-          try {
-            localStorage.removeItem('pulpoffe-basket-v1');
-            localStorage.removeItem('pulpoffe_basket_v1');
-          } catch {}
-
-          setTimeout(() => {
-            window.location.href = 'order-confirmation.html?orderId=' + encodeURIComponent(orderId);
-          }, 350);
+          showVerifyingLoader('Verifying your payment…', 'Please wait while we confirm your order.');
+          await orderFlow.finishPayment(orderId, rzpOrderId, response);
         },
         modal: {
           ondismiss: function () {
@@ -434,7 +376,8 @@
         }
       };
 
-      const isMock = !orderRes?.key || orderRes.key.includes('DemoKey') || !window.Razorpay;
+      const isMock = rzpOrderId?.startsWith('order_demo_');
+      if (!isMock && !window.Razorpay) throw new Error('Razorpay could not load. Reload the page to try again.');
       if (isMock) {
         if (statusMsg) {
           statusMsg.style.color = 'var(--accent)';

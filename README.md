@@ -25,5 +25,11 @@ Customer and admin account pages, enquiry submission/history/status changes, and
 
 Build: node scripts/build-worker.mjs. Local QA: node scripts/local-preview.mjs --test-user binds 127.0.0.1 only with an explicit test identity. This option is not part of the production Worker. Test records remain in work/pulpoffe-preview, not the published archive.
 
+## Checkout, tracking, and confirmation email
+
+Run `npm run build` and `npm start` for the local checkout server. To simulate a guest payment, start with both Razorpay key variables empty. Set `ORDER_EMAIL_PREVIEW=1` to write each confirmation under `.data/order-email-previews/`. The preview contains the customer-facing email and tracking link.
+
+For delivery through Resend, set `RESEND_API_KEY`, `ORDER_EMAIL_FROM` to a verified sender, and `PUBLIC_SITE_ORIGIN` to the public store origin. Configure `ORDER_DATA_DIR` on persistent storage and keep `ORDER_LINK_SECRET` stable across deployments. This preserves queued confirmations and existing tracking links. The Render free configuration needs persistent storage before using this checkout in production.
+
 Four supplied estate photos and the Illustrator logo’s original vector paths replace the previous boxed logo and generated estate image. Videos are not used. Contact details start unpublished with sample placeholders in admin. No email or WhatsApp notification is sent automatically; the admin inbox is the enquiry destination.
 

@@ -3,6 +3,8 @@ node_modules/
 .env
 .env.*
 *.sqlite*
+.data/order-link-secret
+.data/order-email-previews/
 
 public/media/source/
 encode-*.bat

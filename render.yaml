@@ -18,3 +18,11 @@ services:
         sync: false
       - key: SIGNING_SECRET
         sync: false
+      - key: ORDER_LINK_SECRET
+        generateValue: true
+      - key: PUBLIC_SITE_ORIGIN
+        sync: false
+      - key: ORDER_EMAIL_FROM
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false

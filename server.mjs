@@ -3,6 +3,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, mkdirSync, existsSync, writeFileSync, createReadStream, statSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { randomBytes } from 'node:crypto';
+import { startOrderEmailDelivery } from './order-email.mjs';
 
 class SQLiteD1 {
   constructor(database) { this.database = database; }
@@ -38,7 +40,7 @@ if (existsSync(envFile)) {
   }
 }
 
-const dataDir = join(root, '.data');
+const dataDir = process.env.ORDER_DATA_DIR || join(root, '.data');
 mkdirSync(dataDir, { recursive: true });
 
 const db = new DatabaseSync(join(dataDir, 'pulpoffe.sqlite'));
@@ -62,6 +64,17 @@ if (!db.prepare("SELECT name FROM sqlite_master WHERE name='orders'").get()) {
 if (!db.prepare("PRAGMA table_info(products)").all().some(c => c.name === 'images_json')) {
   db.exec(readFileSync(join(root, 'drizzle/0005_product_images.sql'), 'utf8'));
 }
+db.exec(readFileSync(join(root, 'drizzle/0006_order_email.sql'), 'utf8'));
+
+const orderKeyFile = join(dataDir, 'order-link-secret');
+if (!process.env.ORDER_LINK_SECRET && !existsSync(orderKeyFile)) {
+  try {
+    writeFileSync(orderKeyFile, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+  }
+}
+const orderLinkSecret = process.env.ORDER_LINK_SECRET || readFileSync(orderKeyFile, 'utf8');
 
 // Import worker
 const { default: worker } = await import(pathToFileURL(join(root, 'dist/server/index.js')).href);
@@ -70,13 +83,23 @@ const env = {
   DB: new SQLiteD1(db),
   ADMIN_EMAILS: process.env.ADMIN_EMAILS || 'admin@pulpoffe.com',
   SIGNING_SECRET: process.env.SIGNING_SECRET || 'pulpoffe-secret-key-32-chars-minimum',
+  ORDER_LINK_SECRET: orderLinkSecret,
   RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID || '',
   RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET || '',
   RAZORPAY_WEBHOOK_SECRET: process.env.RAZORPAY_WEBHOOK_SECRET || ''
 };
 
 const port = process.env.PORT || 3000;
-const host = '0.0.0.0';
+const host = process.env.BIND_HOST || '0.0.0.0';
+const emailPreview = process.env.ORDER_EMAIL_PREVIEW === '1';
+startOrderEmailDelivery(db, {
+  dataDir,
+  secret: orderLinkSecret,
+  publicOrigin: process.env.PUBLIC_SITE_ORIGIN || (emailPreview ? `http://localhost:${port}` : ''),
+  apiKey: process.env.RESEND_API_KEY,
+  from: process.env.ORDER_EMAIL_FROM,
+  preview: emailPreview
+});
 
 const server = createServer(async (req, res) => {
   try {

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Track your order | Pulpoffe</title>
+  <link rel="stylesheet" href="brand/v2-tokens.css">
+  <style>
+    .tracking-page { max-width: 34rem; margin: 3rem auto; padding: 0 1rem; }
+    .tracking-card { padding: clamp(1rem, 5vw, 2rem); border: 1px solid #ded6cb; border-radius: 12px; background: #fff; color: #332418; }
+    .tracking-card ol { padding-left: 1.5rem; }
+    .tracking-card li { padding: .35rem 0; }
+    .tracking-card [aria-current="step"] { font-weight: bold; }
+    .tracking-card button { padding: .6rem 1rem; cursor: pointer; }
+  </style>
+  <script src="order-status.js" defer></script>
+</head>
+<body>
+  <main class="tracking-page">
+    <a href="index.html">Pulpoffe Coffee</a>
+    <section class="tracking-card">
+      <h1>Track your order</h1>
+      <p id="tracking-status" role="status" aria-live="polite">Loading order status…</p>
+      <ol id="tracking-steps" hidden></ol>
+      <button id="tracking-refresh" class="btn s" type="button" hidden>Refresh status</button>
+    </section>
+  </main>
+</body>
+</html>

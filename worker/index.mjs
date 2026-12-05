@@ -365,6 +365,20 @@ function timingSafeEqualHex(a, b) {
   return diff === 0;
 }
 
+const privateOrderHeaders = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' };
+
+async function orderToken(env, orderId, scope) {
+  const secret = env.ORDER_LINK_SECRET;
+  return secret ? hmacSha256Hex(secret, `pulpoffe/order/${scope}/${orderId}`) : null;
+}
+
+async function canAccessOrder(request, env, user, order) {
+  if (!order) return false;
+  if (user && (user.id === order.user_id || user.role === 'admin')) return true;
+  const token = request.headers.get('X-Order-Access');
+  return Boolean(token && timingSafeEqualHex(token, await orderToken(env, order.id, 'receipt')));
+}
+
 function formatOrder(row) {
   if (!row) return null;
   let items = [];
@@ -639,13 +653,13 @@ async function api(request, env, path) {
 
     if (orderRow) {
       if (eventType === 'payment.captured' || eventType === 'order.paid') {
-        if (orderRow.status !== 'paid') {
+        if (!['paid', 'refunded'].includes(orderRow.status)) {
           await env.DB.prepare(
             `UPDATE orders SET status = 'paid', rzp_payment_id = COALESCE(?, rzp_payment_id), payment_method = COALESCE(?, payment_method), paid_at = COALESCE(paid_at, ?), updated_at = ? WHERE id = ?`
           ).bind(rzpPaymentId, paymentMethod, now, now, orderRow.id).run();
         }
       } else if (eventType === 'payment.failed') {
-        if (orderRow.status !== 'paid') {
+        if (!['paid', 'refunded'].includes(orderRow.status)) {
           const reason = payEntity.error_description || payEntity.error_reason || 'Payment failed';
           await env.DB.prepare(
             `UPDATE orders SET status = 'failed', rzp_payment_id = COALESCE(?, rzp_payment_id), failure_reason = ?, updated_at = ? WHERE id = ?`
@@ -679,14 +693,16 @@ async function api(request, env, path) {
     const payload = await readBody(request, 65536);
     if (payload.error) return payload.error;
     const body = payload.value || {};
+    if (!env.ORDER_LINK_SECRET) return json({ error: 'Order access is unavailable.' }, 503);
 
     const idempotencyKey = (request.headers.get('Idempotency-Key') || body.idempotencyKey || '').toString().trim().slice(0, 128) || null;
     if (idempotencyKey) {
       const existing = await env.DB.prepare('SELECT * FROM orders WHERE idempotency_key = ?').bind(idempotencyKey).first();
       if (existing && ['created', 'attempted', 'paid'].includes(existing.status)) {
-        const key = env.RAZORPAY_KEY_ID || 'rzp_test_PulpoffeDemoKey';
+        const key = existing.rzp_order_id?.startsWith('order_demo_') ? 'rzp_test_PulpoffeDemoKey' : env.RAZORPAY_KEY_ID;
         return json({
           orderId: existing.id,
+          accessToken: await orderToken(env, existing.id, 'receipt'),
           rzpOrderId: existing.rzp_order_id,
           amount: existing.total_paise,
           currency: existing.currency,
@@ -780,10 +796,11 @@ async function api(request, env, path) {
 
     return json({
       orderId,
+      accessToken: await orderToken(env, orderId, 'receipt'),
       rzpOrderId,
       amount: priced.totalPaise,
       currency: 'INR',
-      key: keyId || 'rzp_test_PulpoffeDemoKey',
+      key: hasLiveKeys ? keyId : 'rzp_test_PulpoffeDemoKey',
       status: 'created',
       subtotal: priced.subtotalPaise / 100,
       shipping: priced.shippingPaise / 100,
@@ -798,7 +815,7 @@ async function api(request, env, path) {
 
     const payload = await readBody(request, 65536);
     if (payload.error) return payload.error;
-    const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature, fallbackOrder } = payload.value || {};
+    const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature } = payload.value || {};
 
     if (!razorpay_payment_id || (!orderId && !razorpay_order_id)) {
       return json({ error: 'Missing payment verification details.' }, 400);
@@ -812,52 +829,13 @@ async function api(request, env, path) {
       orderRow = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first();
     }
 
-    // If container restarted mid-payment (ephemeral DB), verify signature against razorpay_order_id and reconstruct row
-    if (!orderRow) {
-      const targetRzpOrderId = razorpay_order_id || '';
-      const isDemoOrder = targetRzpOrderId.startsWith('order_demo_');
-      const keySecret = env.RAZORPAY_KEY_SECRET || '';
-      if (!isDemoOrder) {
-        if (!targetRzpOrderId || !keySecret || !razorpay_signature) {
-          return json({ error: 'Order not found.' }, 404);
-        }
-        const expected = await hmacSha256Hex(keySecret, `${targetRzpOrderId}|${razorpay_payment_id}`);
-        if (!timingSafeEqualHex(razorpay_signature, expected)) {
-          return json({ error: 'Payment signature verification failed.' }, 400);
-        }
-      }
-      const fb = fallbackOrder || {};
-      const now = new Date().toISOString();
-      const recId = orderId || ('PLF-' + Math.floor(100000 + Math.random() * 900000));
-      const c = fb.customer || {};
-      const itemsArr = Array.isArray(fb.items) ? fb.items : [];
-      const subP = Math.round(Number(fb.subtotal || 0) * 100);
-      const shipP = Math.round(Number(fb.shipping || 0) * 100);
-      const totP = Math.round(Number(fb.total || 0) * 100);
-      await env.DB.prepare(
-        `INSERT OR IGNORE INTO orders (
-          id, user_id, account_email, customer_name, customer_email, customer_phone,
-          shipping_address, items_json, subtotal_paise, shipping_paise, total_paise, currency,
-          status, fulfillment_status, rzp_order_id, rzp_payment_id, rzp_signature, paid_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'INR', 'paid', 'pending', ?, ?, ?, ?, ?, ?)`
-      ).bind(
-        recId, user?.id || null, user?.email || null,
-        String(c.name || 'Customer'), String(c.email || 'guest@pulpoffe.com'), String(c.phone || ''),
-        String(fb.shippingAddress || ''), JSON.stringify(itemsArr),
-        subP, shipP, totP,
-        targetRzpOrderId || null, razorpay_payment_id, razorpay_signature || null, now, now, now
-      ).run();
-      await logPaymentEvent(env.DB, {
-        orderId: recId,
-        rzpOrderId: targetRzpOrderId,
-        rzpPaymentId: razorpay_payment_id,
-        eventType: 'callback.verified_reconstructed',
-        source: 'callback',
-        payload: payload.value
-      });
-      const recRow = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(recId).first();
-      return json({ verified: true, reconstructed: true, order: formatOrder(recRow) });
+    if (!(await canAccessOrder(request, env, user, orderRow))) {
+      return json({ error: 'Order not found.' }, 404, privateOrderHeaders);
     }
+    if (razorpay_order_id !== orderRow.rzp_order_id || (orderId && orderId !== orderRow.id)) {
+      return json({ error: 'Payment does not match this order.' }, 400);
+    }
+    if (orderRow.status === 'refunded') return json({ error: 'Payment was refunded.' }, 409);
 
     // Idempotent return if already verified/paid
     if (orderRow.status === 'paid' && orderRow.rzp_payment_id === razorpay_payment_id) {
@@ -917,7 +895,7 @@ async function api(request, env, path) {
     if (!orderRow && orderId) {
       orderRow = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first();
     }
-    if (!orderRow) return json({ error: 'Order not found.' }, 404);
+    if (!(await canAccessOrder(request, env, user, orderRow))) return json({ error: 'Order not found.' }, 404, privateOrderHeaders);
     if (orderRow.status === 'paid') {
       return json({ order: formatOrder(orderRow), alreadyPaid: true });
     }
@@ -925,7 +903,7 @@ async function api(request, env, path) {
     const now = new Date().toISOString();
     const cleanReason = typeof reason === 'string' && reason.trim() ? reason.trim().slice(0, 300) : 'Payment cancelled or not completed';
     await env.DB.prepare(
-      `UPDATE orders SET status = 'failed', failure_reason = ?, updated_at = ? WHERE id = ? AND status != 'paid'`
+      `UPDATE orders SET status = 'failed', failure_reason = ?, updated_at = ? WHERE id = ? AND status IN ('created', 'attempted', 'failed')`
     ).bind(cleanReason, now, orderRow.id).run();
 
     await logPaymentEvent(env.DB, {
@@ -950,7 +928,8 @@ async function api(request, env, path) {
     if (!orderId) return json({ error: 'Missing orderId.' }, 400);
 
     const orderRow = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first();
-    if (!orderRow) return json({ error: 'Order not found.' }, 404);
+    if (!(await canAccessOrder(request, env, user, orderRow))) return json({ error: 'Order not found.' }, 404, privateOrderHeaders);
+    if (orderRow.status === 'refunded') return json({ error: 'Payment was refunded.' }, 409);
     if (orderRow.status === 'paid') {
       return json({ alreadyPaid: true, order: formatOrder(orderRow) });
     }
@@ -985,7 +964,7 @@ async function api(request, env, path) {
 
     const now = new Date().toISOString();
     await env.DB.prepare(
-      `UPDATE orders SET status = 'created', rzp_order_id = ?, failure_reason = NULL, updated_at = ? WHERE id = ? AND status != 'paid'`
+      `UPDATE orders SET status = 'created', rzp_order_id = ?, failure_reason = NULL, updated_at = ? WHERE id = ? AND status IN ('created', 'attempted', 'failed')`
     ).bind(nextRzpOrderId, now, orderRow.id).run();
 
     return json({
@@ -993,7 +972,7 @@ async function api(request, env, path) {
       rzpOrderId: nextRzpOrderId,
       amount: orderRow.total_paise,
       currency: orderRow.currency || 'INR',
-      key: keyId || 'rzp_test_PulpoffeDemoKey',
+      key: hasLiveKeys ? keyId : 'rzp_test_PulpoffeDemoKey',
       order: formatOrder(orderRow)
     });
   }
@@ -1008,12 +987,31 @@ async function api(request, env, path) {
     return json({ orders: (rows.results || []).map(formatOrder) });
   }
 
+  if (path === '/api/order-tracking' && request.method === 'GET') {
+    if (!env.DB?.prepare) return json({ error: 'Order service unavailable.' }, 503, privateOrderHeaders);
+    const id = new URL(request.url).searchParams.get('orderId');
+    const token = request.headers.get('X-Order-Tracking');
+    if (!id || !token || !timingSafeEqualHex(token, await orderToken(env, id, 'tracking'))) {
+      return json({ error: 'Tracking link is unavailable.' }, 404, privateOrderHeaders);
+    }
+    const order = await env.DB.prepare('SELECT id, status, paid_at, fulfillment_status FROM orders WHERE id = ?').bind(id).first();
+    if (!order?.paid_at) return json({ error: 'Tracking link is unavailable.' }, 404, privateOrderHeaders);
+    return json({
+      orderId: order.id,
+      paymentStatus: order.status,
+      fulfillmentStatus: order.fulfillment_status
+    }, 200, privateOrderHeaders);
+  }
+
   if (path.startsWith('/api/orders/') && request.method === 'GET') {
     if (!env.DB?.prepare) return json({ error: 'Order service unavailable.' }, 503);
     const reqOrderId = decodeURIComponent(path.slice('/api/orders/'.length));
     const orderRow = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(reqOrderId).first();
-    if (!orderRow) return json({ error: 'Order not found.' }, 404);
-    return json({ order: formatOrder(orderRow) });
+    if (!(await canAccessOrder(request, env, user, orderRow))) return json({ error: 'Order not found.' }, 404, privateOrderHeaders);
+    return json({
+      order: formatOrder(orderRow),
+      trackingToken: orderRow.paid_at ? await orderToken(env, orderRow.id, 'tracking') : null
+    }, 200, privateOrderHeaders);
   }
 
   // ── Admin: Orders & Fulfillment Management ──

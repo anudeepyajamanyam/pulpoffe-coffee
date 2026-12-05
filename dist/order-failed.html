@@ -94,36 +94,32 @@
   </style>
 
   <script src="feedback.js"></script>
+  <script src="order-flow.js"></script>
   <script>
     (async function initFailedOrder() {
       const $ = s => document.querySelector(s);
       const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const params = new URLSearchParams(location.search);
       const reqId = params.get('orderId');
-      const reqReason = params.get('reason');
 
       let order = null;
-      if (reqId) {
-        try {
-          const r = await fetch('/api/orders/' + encodeURIComponent(reqId));
-          if (r.ok) {
-            const d = await r.json();
-            if (d?.order) order = d.order;
-          }
-        } catch {}
+      try {
+        order = reqId ? (await orderFlow.get(reqId))?.order : null;
+      } catch {
+        $('#retry-status-msg').textContent = 'Unable to load your order. Reload this page to try again.';
       }
-      if (!order) {
-        try {
-          order = JSON.parse(localStorage.getItem('pulpoffe_failed_order') || 'null');
-        } catch {}
+      if (order?.status === 'paid') {
+        location.replace(orderFlow.page('order-confirmation', reqId));
+        return;
       }
+      if (!order || order.status === 'refunded') $('#retry-payment-btn').disabled = true;
 
       if (order) {
         $('#failed-order-ref').textContent = '#' + (order.orderId || reqId || 'PLF-ORDER');
         $('#failed-cust-name').textContent = order.customer?.name || '-';
         $('#failed-cust-email').textContent = order.customer?.email || '-';
         $('#failed-cust-addr').textContent = order.address || order.shippingAddress || '-';
-        const reason = order.failureReason || reqReason || order.reason;
+        const reason = order.failureReason;
         if (reason) {
           $('#failed-reason-msg').textContent = `${reason}. No amount has been charged — you can retry payment or edit your basket below.`;
         }
@@ -171,13 +167,14 @@
         try {
           const r = await fetch('/api/orders/retry', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: orderFlow.headers(order.orderId),
+            signal: AbortSignal.timeout(10000),
             body: JSON.stringify({ orderId: order.orderId })
           });
           const data = await r.json();
           if (!r.ok) throw new Error(data?.error || 'Could not initiate retry.');
           if (data.alreadyPaid) {
-            window.location.href = 'order-confirmation.html?orderId=' + encodeURIComponent(order.orderId);
+            location.replace(orderFlow.page('order-confirmation', order.orderId));
             return;
           }
 
@@ -196,30 +193,8 @@
             },
             theme: { color: '#c9a56b' },
             handler: async function (response) {
-              msg.textContent = 'Verifying payment signature…';
-              const vr = await fetch('/api/orders/verify', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  orderId: order.orderId,
-                  razorpay_order_id: response.razorpay_order_id || data.rzpOrderId,
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_signature: response.razorpay_signature || ''
-                })
-              });
-              const vd = await vr.json();
-              if (!vr.ok || !vd.verified) {
-                msg.style.color = '#c0392b';
-                msg.textContent = vd?.error || 'Verification failed.';
-                btn.disabled = false;
-                return;
-              }
-              try {
-                localStorage.removeItem('pulpoffe-basket-v1');
-                localStorage.removeItem('pulpoffe_failed_order');
-                localStorage.setItem('pulpoffe_latest_order', JSON.stringify(vd.order));
-              } catch {}
-              window.location.href = 'order-confirmation.html?orderId=' + encodeURIComponent(order.orderId);
+              msg.textContent = 'Verifying your payment…';
+              await orderFlow.finishPayment(order.orderId, data.rzpOrderId, response);
             },
             modal: {
               ondismiss: function () {
@@ -230,10 +205,16 @@
             }
           };
 
-          if (!window.Razorpay || String(data.key).includes('DemoKey')) {
+          if (data.rzpOrderId?.startsWith('order_demo_')) {
             await options.handler({ razorpay_order_id: data.rzpOrderId, razorpay_payment_id: 'pay_test_' + Date.now().toString(36) });
           } else {
+            if (!window.Razorpay) throw new Error('Razorpay could not load. Reload to try again.');
             const rzp = new window.Razorpay(options);
+            rzp.on('payment.failed', response => {
+              msg.style.color = '#c0392b';
+              msg.textContent = response.error?.description || 'Payment failed. You can retry.';
+              btn.disabled = false;
+            });
             rzp.open();
           }
         } catch (err) {
