@@ -174,15 +174,16 @@
 
   pinInput?.addEventListener('input', async e => {
     const pin = e.target.value.trim();
-    if (/^\d{6}$/.test(pin)) {
+    if (/^[1-9][0-9]{5}$/.test(pin)) {
       if (pinStatus) {
         pinStatus.style.color = 'var(--accent)';
         pinStatus.textContent = 'Detecting city & state…';
       }
       try {
-        const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+        const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`, { signal: AbortSignal.timeout(5000) });
         if (res.ok) {
           const data = await res.json();
+          if (pinInput.value.trim() !== pin) return;
           if (data?.[0]?.Status === 'Success' && data[0].PostOffice?.length) {
             const po = data[0].PostOffice[0];
             if (cityInput) cityInput.value = po.District || po.Name;
@@ -195,6 +196,7 @@
           }
         }
       } catch {}
+      if (pinInput.value.trim() !== pin) return;
       if (pinStatus) {
         pinStatus.style.color = 'var(--accent)';
         pinStatus.textContent = 'PIN code format valid';
@@ -204,41 +206,29 @@
     }
   });
 
-  // Google 1-Click Fill
   $('#chk-google-btn')?.addEventListener('click', () => {
-    const mockUser = {
-      name: 'Aarav Sharma',
-      email: 'aarav.sharma@gmail.com',
-      phone: '9876543210',
-      address: '15/A, Sreenivasa Nilaya, 4th Cross',
-      pincode: '560047',
-      city: 'Bangalore',
-      state: 'Karnataka'
-    };
-    try {
-      localStorage.setItem('pulpoffe_user', JSON.stringify({ name: mockUser.name, email: mockUser.email, role: 'customer' }));
-      localStorage.setItem('pulpoffe_saved_customer', JSON.stringify(mockUser));
-      if (!localStorage.getItem('pulpoffe_token')) {
-        localStorage.setItem('pulpoffe_token', 'plf_google_auth_' + Date.now());
-      }
-      window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed'));
-    } catch {}
-    autofillUser();
-    if (pinStatus) {
-      pinStatus.style.color = '#2E7D32';
-      pinStatus.textContent = '✓ Bangalore, Karnataka';
-    }
+    const status = $('#checkout-status-msg');
+    if (status) status.textContent = 'Select a saved address from your browser’s autofill suggestions, if available.';
+    $('#step-name')?.focus();
   });
 
   // Checkout Form Submission
   $('#checkout-flow-form')?.addEventListener('submit', async e => {
     e.preventDefault();
-    const pinVal = pinInput?.value.trim() || '';
-    if (!/^\d{6}$/.test(pinVal)) {
-      alert('Please enter a valid 6-digit postal PIN code.');
-      pinInput?.focus();
-      return;
+    const form = e.currentTarget;
+    const fieldNames = ['name', 'phone', 'email', 'address', 'pincode', 'city', 'state'];
+    for (const name of fieldNames) {
+      const input = $('#step-' + name);
+      input.value = input.value.trim();
+      if (/[\p{Cc}<>]/u.test(input.value)) input.setCustomValidity('Remove unsupported characters.');
+      input.addEventListener('input', () => input.setCustomValidity(''), { once: true });
     }
+    const pinVal = pinInput?.value.trim() || '';
+    const phoneInput = $('#step-phone');
+    if (!/^(?:\+?91)?[6-9][0-9]{9}$/.test(phoneInput.value.replace(/[ ().-]/g, ''))) {
+      phoneInput.setCustomValidity('Enter a valid 10-digit Indian mobile number.');
+    }
+    if (!form.reportValidity()) return;
 
     const payBtn = $('#checkout-pay-btn');
     const statusMsg = $('#checkout-status-msg');
@@ -253,7 +243,8 @@
       phone: $('#step-phone').value.trim(),
       email: $('#step-email').value.trim()
     };
-    const shippingAddress = `${$('#step-address').value.trim()}, ${$('#step-city').value.trim()}, ${$('#step-state').value.trim()} - ${pinVal}`;
+    const street = $('#step-address').value;
+    const shippingAddress = `${street}, ${cityInput.value}, ${stateInput.value} - ${pinVal}`;
 
     const items = entries.map(([id, qty]) => {
       const p = resolveItem(id);
@@ -272,36 +263,34 @@
       } catch {}
     }
 
-    let idempotencyKey = '';
     try {
-      idempotencyKey = sessionStorage.getItem('pulpoffe_checkout_idem_key') || '';
-      if (!idempotencyKey) {
-        idempotencyKey = 'idem_' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-        sessionStorage.setItem('pulpoffe_checkout_idem_key', idempotencyKey);
-      }
-    } catch {
-      idempotencyKey = 'idem_' + Date.now().toString(36);
-    }
-
-    try {
+      const draft = JSON.stringify({
+        customer, shippingAddress, street, pincode: pinVal,
+        city: cityInput.value, state: stateInput.value, items
+      });
+      let idempotencyKey = 'idem_' + (crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2));
+      try {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(draft));
+        const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+        const saved = JSON.parse(sessionStorage.getItem('pulpoffe_checkout_idem_key') || 'null');
+        if (saved?.fingerprint === fingerprint) idempotencyKey = saved.key;
+        sessionStorage.setItem('pulpoffe_checkout_idem_key', JSON.stringify({ fingerprint, key: idempotencyKey }));
+      } catch {}
       const r = await fetch('/api/orders/create', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Idempotency-Key': idempotencyKey
         },
-        body: JSON.stringify({
-          customer,
-          shippingAddress,
-          pincode: pinVal,
-          city: $('#step-city').value.trim(),
-          state: $('#step-state').value.trim(),
-          items,
-          idempotencyKey
-        })
+        body: draft
       });
       const orderRes = await r.json().catch(() => ({}));
       if (!r.ok) {
+        if (fieldNames.includes(orderRes.field)) {
+          const input = $('#step-' + orderRes.field);
+          input.setCustomValidity(orderRes.error);
+          input.reportValidity();
+        }
         throw new Error(orderRes?.error || 'Could not create order.');
       }
 

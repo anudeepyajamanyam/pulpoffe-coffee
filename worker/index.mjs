@@ -112,8 +112,10 @@ async function userFor(request, env) {
   const cookie = request.headers.get('Cookie') || '';
   const match = cookie.match(/(?:^|;\s*)pulpoffe_token=([^;]+)/);
   if (match) {
-    const ct = decodeURIComponent(match[1]);
-    if (ct && !candidates.includes(ct)) candidates.push(ct);
+    try {
+      const ct = decodeURIComponent(match[1]);
+      if (ct && !candidates.includes(ct)) candidates.push(ct);
+    } catch {}
   }
   if (!candidates.length) return null;
 
@@ -470,24 +472,39 @@ function formatOrder(row) {
   };
 }
 
+function isCheckoutText(value, min, max) {
+  return value.length >= min && value.length <= max && !/[\p{Cc}<>]/u.test(value);
+}
+
+function liveCheckoutUnavailable(env) {
+  return env.REQUIRE_LIVE_PAYMENTS === '1' &&
+    !(env.RAZORPAY_KEY_ID?.startsWith('rzp_live_') && env.RAZORPAY_KEY_SECRET && env.RAZORPAY_WEBHOOK_SECRET);
+}
+
 async function resolveServerOrderItems(db, rawItems) {
   if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > 50) {
     return { error: 'Your basket is empty or has too many line items.' };
   }
   const resolved = [];
+  const seenPacks = new Set();
   let subtotalPaise = 0;
   for (const entry of rawItems) {
     const rawId = typeof entry?.id === 'string' ? entry.id.trim() : '';
-    const qty = Number(entry?.qty);
-    if (!rawId || !Number.isInteger(qty) || qty < 1 || qty > 99) {
+    const qty = entry?.qty;
+    if (!Number.isInteger(qty) || qty < 1 || qty > 99) {
       return { error: 'Invalid item quantity in basket.' };
     }
-    const [baseId, rawSize] = rawId.split('__');
-    const packSize = ['100g', '200g', '250g', '500g'].includes(rawSize) ? rawSize : '100g';
+    const [baseId, packSize = '100g', extra] = rawId.split('__');
+    if (!baseId || baseId.length > 100 || extra !== undefined || !['100g', '200g', '250g', '500g'].includes(packSize)) {
+      return { error: 'Choose a valid product and pack size.' };
+    }
+    const packKey = `${baseId}__${packSize}`;
+    if (seenPacks.has(packKey)) return { error: 'Combine duplicate packs into a single basket item.' };
+    seenPacks.add(packKey);
     let productName = '';
     let unitPriceInr = 0;
 
-    const catEntry = CATALOG_PRICES[baseId];
+    const catEntry = Object.hasOwn(CATALOG_PRICES, baseId) ? CATALOG_PRICES[baseId] : null;
     let dbProd = null;
     if (db?.prepare) {
       dbProd = await db.prepare('SELECT id, name, price FROM products WHERE id = ?').bind(baseId).first();
@@ -506,7 +523,7 @@ async function resolveServerOrderItems(db, rawItems) {
       unitPriceInr = catEntry.prices[packSize] || catEntry.prices['100g'];
     }
     if (!unitPriceInr || unitPriceInr <= 0) {
-      return { error: `Unknown product in basket: ${rawId}` };
+      return { error: 'A product in your basket is unavailable.' };
     }
     const unitPricePaise = Math.round(unitPriceInr * 100);
     const lineTotalPaise = unitPricePaise * qty;
@@ -745,6 +762,7 @@ async function api(request, env, path) {
   // ── Orders: Create (Idempotent + Server-Side Pricing + Razorpay Orders API) ──
   if (path === '/api/orders/create' && request.method === 'POST') {
     if (!sameOrigin(request)) return json({ error: 'This request could not be verified. Reload the page and try again.' }, 403);
+    if (liveCheckoutUnavailable(env)) return json({ error: 'Online checkout is temporarily unavailable.' }, 503);
     if (!env.DB?.prepare) return json({ error: 'Order service is temporarily unavailable.' }, 503);
 
     const payload = await readBody(request, 65536);
@@ -777,15 +795,26 @@ async function api(request, env, path) {
     const name = typeof c.name === 'string' ? c.name.trim() : '';
     const email = typeof c.email === 'string' ? c.email.trim().toLowerCase() : '';
     const phone = typeof c.phone === 'string' ? c.phone.trim() : '';
-    if (name.length < 2 || name.length > 100) return json({ error: 'Enter a valid full name.' }, 400);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: 'Enter a valid email address.' }, 400);
-    if (!/^[+()\d\s.\-]{7,30}$/.test(phone)) return json({ error: 'Enter a valid phone number.' }, 400);
+    if (!isCheckoutText(name, 2, 100)) return json({ field: 'name', error: 'Enter your full name (2–100 characters).' }, 400);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !isCheckoutText(email, 3, 254)) {
+      return json({ field: 'email', error: 'Enter a valid email address.' }, 400);
+    }
+    const phoneDigits = phone.replace(/[ ().-]/g, '');
+    if (phone.length > 24 || !/^(?:\+?91)?[6-9][0-9]{9}$/.test(phoneDigits)) {
+      return json({ field: 'phone', error: 'Enter a valid 10-digit Indian mobile number.' }, 400);
+    }
 
     const shippingAddress = typeof body.shippingAddress === 'string' ? body.shippingAddress.trim() : '';
     const pincode = typeof body.pincode === 'string' ? body.pincode.trim() : '';
     const city = typeof body.city === 'string' ? body.city.trim() : '';
     const state = typeof body.state === 'string' ? body.state.trim() : '';
-    if (shippingAddress.length < 5 || shippingAddress.length > 500) return json({ error: 'Enter a valid delivery address.' }, 400);
+    const street = typeof body.street === 'string' ? body.street.trim() : '';
+    if (!isCheckoutText(shippingAddress, 5, 500) || (body.street !== undefined && !isCheckoutText(street, 5, 350))) {
+      return json({ field: 'address', error: 'Enter your house number and street address.' }, 400);
+    }
+    if (!/^[1-9][0-9]{5}$/.test(pincode)) return json({ field: 'pincode', error: 'Enter a valid 6-digit postal PIN code.' }, 400);
+    if (!isCheckoutText(city, 2, 100) || !/\p{L}/u.test(city)) return json({ field: 'city', error: 'Enter a valid city or district.' }, 400);
+    if (!isCheckoutText(state, 2, 80) || !/\p{L}/u.test(state)) return json({ field: 'state', error: 'Enter a valid state or union territory.' }, 400);
 
     const priced = await resolveServerOrderItems(env.DB, body.items);
     if (priced.error) return json({ error: priced.error }, 400);
@@ -839,7 +868,7 @@ async function api(request, env, path) {
     ).bind(
       orderId, user?.id || null, user?.email || null, idempotencyKey,
       name, email, phone,
-      shippingAddress, pincode, city, state,
+      street ? `${street}, ${city}, ${state} - ${pincode}` : shippingAddress, pincode, city, state,
       JSON.stringify(priced.items), priced.subtotalPaise, priced.shippingPaise, priced.totalPaise,
       rzpOrderId, now, now
     ).run();
@@ -874,7 +903,9 @@ async function api(request, env, path) {
     if (payload.error) return payload.error;
     const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature } = payload.value || {};
 
-    if (!razorpay_payment_id || (!orderId && !razorpay_order_id)) {
+    if (typeof razorpay_payment_id !== 'string' || !/^pay_[A-Za-z0-9_-]{1,120}$/.test(razorpay_payment_id) ||
+        typeof razorpay_order_id !== 'string' || !/^order_[A-Za-z0-9_-]{1,120}$/.test(razorpay_order_id) ||
+        (orderId !== undefined && (typeof orderId !== 'string' || !/^PLF-[0-9]{6}$/.test(orderId)))) {
       return json({ error: 'Missing payment verification details.' }, 400);
     }
 
@@ -900,6 +931,9 @@ async function api(request, env, path) {
     }
 
     const isDemoOrder = String(orderRow.rzp_order_id || '').startsWith('order_demo_');
+    if (isDemoOrder && env.REQUIRE_LIVE_PAYMENTS === '1') {
+      return json({ error: 'This payment must be started again.' }, 409);
+    }
     const keySecret = env.RAZORPAY_KEY_SECRET || '';
     if (!isDemoOrder) {
       if (!keySecret || !razorpay_signature) {
@@ -920,9 +954,18 @@ async function api(request, env, path) {
     }
 
     const now = new Date().toISOString();
-    await env.DB.prepare(
-      `UPDATE orders SET status = 'paid', rzp_payment_id = ?, rzp_signature = ?, paid_at = COALESCE(paid_at, ?), updated_at = ? WHERE id = ?`
-    ).bind(razorpay_payment_id, razorpay_signature || null, now, now, orderRow.id).run();
+    const result = await env.DB.prepare(
+      `UPDATE orders SET status = 'paid', rzp_payment_id = ?, rzp_signature = ?, paid_at = COALESCE(paid_at, ?), updated_at = ?
+       WHERE id = ? AND rzp_order_id = ? AND status IN ('created', 'attempted', 'failed')`
+    ).bind(razorpay_payment_id, typeof razorpay_signature === 'string' ? razorpay_signature || null : null,
+      now, now, orderRow.id, razorpay_order_id).run();
+    if (!result.meta.changes) {
+      const current = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderRow.id).first();
+      if (current?.status === 'paid' && current.rzp_payment_id === razorpay_payment_id) {
+        return json({ verified: true, alreadyProcessed: true, order: formatOrder(current) });
+      }
+      return json({ error: 'This payment no longer matches the active order.' }, 409);
+    }
 
     await logPaymentEvent(env.DB, {
       orderId: orderRow.id,
@@ -978,6 +1021,7 @@ async function api(request, env, path) {
   // ── Orders: Retry Payment on an Existing Unpaid / Failed Order ──
   if (path === '/api/orders/retry' && request.method === 'POST') {
     if (!sameOrigin(request)) return json({ error: 'This request could not be verified.' }, 403);
+    if (liveCheckoutUnavailable(env)) return json({ error: 'Online checkout is temporarily unavailable.' }, 503);
     if (!env.DB?.prepare) return json({ error: 'Order service unavailable.' }, 503);
     const payload = await readBody(request);
     if (payload.error) return payload.error;

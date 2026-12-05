@@ -131,7 +131,9 @@
         for (const it of items) {
           const row = document.createElement('div');
           row.style.cssText = 'display:flex;justify-content:space-between;gap:10px;font-size:0.86rem;padding-bottom:8px;border-bottom:1px solid rgba(0,0,0,0.05)';
-          row.innerHTML = `<span><strong>${it.name}</strong> <small style="color:var(--muted)">(${it.pack || ''} × ${it.qty})</small></span><strong>${inr((it.price || 0) * (it.qty || 1))}</strong>`;
+          row.innerHTML = `<span><strong></strong> <small style="color:var(--muted)"></small></span><strong>${inr((it.price || 0) * (it.qty || 1))}</strong>`;
+          row.querySelector('strong').textContent = it.name;
+          row.querySelector('small').textContent = '(' + (it.pack || '') + ' × ' + it.qty + ')';
           list.append(row);
         }
 

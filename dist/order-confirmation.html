@@ -660,13 +660,18 @@
           else if (itemId.includes('vanilla')) imgFile = 'gold-vanilla.webp';
 
           row.innerHTML = `
-            <img class="item-img" src="media/products/${imgFile}" alt="${item.name}">
+            <img class="item-img" src="media/products/${imgFile}" alt="">
             <div class="item-meta">
-              <div class="item-name">${item.name}</div>
-              <div class="item-sub">Pack: <b>${item.pack || 'Standard'}</b> · Qty: <b>${item.qty || 1}</b></div>
+              <div class="item-name"></div>
+              <div class="item-sub">Pack: <b></b> · Qty: <b></b></div>
             </div>
             <div class="item-price">₹${lineTotal.toLocaleString('en-IN')}</div>
           `;
+          row.querySelector('img').alt = item.name || 'Coffee item';
+          row.querySelector('.item-name').textContent = item.name;
+          const [pack, quantity] = row.querySelectorAll('.item-sub b');
+          pack.textContent = item.pack || 'Standard';
+          quantity.textContent = item.qty || 1;
           itemsList.appendChild(row);
         });
       }

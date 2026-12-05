@@ -12,35 +12,7 @@ const setToken = (t) => {
   try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch {}
 };
 
-// Client-Side Simulated Storage for Static Deployments (Render / Static Sites)
-const LOCAL_USERS_KEY = 'pulpoffe_local_users_v1';
-const getLocalUsers = () => {
-  try {
-    const u = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || '{}');
-    if (!u['customer@pulpoffe.com']) {
-      u['customer@pulpoffe.com'] = {
-        id: 'user_customer_test',
-        name: 'Aarav Sharma',
-        email: 'customer@pulpoffe.com',
-        password: 'Password123!',
-        role: 'customer'
-      };
-    }
-    if (!u['admin@pulpoffe.com']) {
-      u['admin@pulpoffe.com'] = {
-        id: 'user_admin_test',
-        name: 'Pulpoffe Admin',
-        email: 'admin@pulpoffe.com',
-        password: 'AdminPassword123!',
-        role: 'admin'
-      };
-    }
-    return u;
-  } catch { return {}; }
-};
-const saveLocalUsers = (users) => {
-  try { localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users)); } catch {}
-};
+try { localStorage.removeItem('pulpoffe_local_users_v1'); } catch {}
 
 const LOCAL_ENQUIRIES_KEY = 'pulpoffe_local_enquiries_v1';
 const getLocalEnquiries = () => {
@@ -99,13 +71,7 @@ async function api(path, options = {}) {
         try { localStorage.setItem('pulpoffe_user', JSON.stringify(parsed.user)); } catch {}
         try { window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed')); } catch {}
       } else {
-        // Check if user has a local simulated/Google session token (never on Admin page)
         try {
-          const tok = getToken();
-          const uStr = localStorage.getItem('pulpoffe_user');
-          if (!isAdmin && uStr && (tok.startsWith('plf_token_') || tok.startsWith('plf_google_'))) {
-            return { authenticated: true, user: JSON.parse(uStr) };
-          }
           localStorage.removeItem('pulpoffe_user');
           setToken('');
           window.dispatchEvent(new CustomEvent('pulpoffe:auth-changed'));
@@ -140,56 +106,10 @@ async function api(path, options = {}) {
   // 3. Fallback for Static Sites (e.g. Render static site mode, 404s, empty 200s, or offline)
   const payload = options.body ? (typeof options.body === 'string' ? JSON.parse(options.body) : options.body) : {};
 
-  if (path === '/api/auth/login') {
-    const users = getLocalUsers();
-    const email = (payload.email || '').toLowerCase().trim();
-    const user = users[email];
-    const pass = (payload.password || '').trim();
-    const isMatch = user && (user.password === payload.password || user.password === pass);
-    if (!user || !isMatch) {
-      const err = new Error('Incorrect email or password. Please verify your credentials.');
-      err.status = 401;
-      throw err;
-    }
-    const fakeToken = 'plf_token_' + btoa(JSON.stringify({ sub: user.id, email: user.email, name: user.name, role: user.role, exp: Date.now() + 86400000 }));
-    try { localStorage.setItem('pulpoffe_user', JSON.stringify(user)); } catch {}
-    return { token: fakeToken, user: { id: user.id, name: user.name, email: user.email, role: user.role } };
-  }
-
-  if (path === '/api/auth/register') {
-    const users = getLocalUsers();
-    const email = (payload.email || '').toLowerCase().trim();
-    if (users[email]) {
-      const err = new Error('An account with this email already exists. Please sign in instead.');
-      err.status = 409;
-      throw err;
-    }
-    const newUser = {
-      id: 'usr_' + Math.random().toString(36).substring(2, 9),
-      name: (payload.name || '').trim() || email.split('@')[0],
-      email: email,
-      password: payload.password,
-      role: email === 'admin@pulpoffe.com' ? 'admin' : 'customer'
-    };
-    users[email] = newUser;
-    saveLocalUsers(users);
-    const fakeToken = 'plf_token_' + btoa(JSON.stringify({ sub: newUser.id, email: newUser.email, name: newUser.name, role: newUser.role, exp: Date.now() + 86400000 }));
-    try { localStorage.setItem('pulpoffe_user', JSON.stringify(newUser)); } catch {}
-    return { token: fakeToken, user: { id: newUser.id, name: newUser.name, email: newUser.email, role: newUser.role } };
-  }
-
-  if (path === '/api/auth/logout') {
-    try { localStorage.removeItem('pulpoffe_user'); } catch {}
-    return { ok: true };
-  }
-
-  if (path === '/api/me') {
-    if (!token) return { authenticated: false, user: null };
-    try {
-      const userStr = localStorage.getItem('pulpoffe_user');
-      if (userStr) return { authenticated: true, user: JSON.parse(userStr) };
-    } catch {}
-    return { authenticated: false, user: null };
+  if (path.startsWith('/api/auth/') || path === '/api/me') {
+    const err = new Error('Unable to reach the account service. Please try again.');
+    err.status = 503;
+    throw err;
   }
 
   if (path === '/api/enquiries') {
@@ -757,21 +677,6 @@ if (isAccount) {
       document.querySelector('.auth-tab-btn[data-auth-mode="register"]')?.click();
     }
   } catch {}
-
-  const demoFillBtn = $('#demo-fill-btn');
-  if (demoFillBtn) {
-    demoFillBtn.addEventListener('click', () => {
-      const form = $('#auth-form');
-      if (form) {
-        if (form.elements.email) form.elements.email.value = 'customer@pulpoffe.com';
-        if (form.elements.password) form.elements.password.value = 'Password123!';
-        if (authFeedback) {
-          authFeedback.style.color = 'var(--honey)';
-          authFeedback.textContent = 'Demo credentials filled. Ready to sign in!';
-        }
-      }
-    });
-  }
 
   const authForm = $('#auth-form');
   if (authForm) {
