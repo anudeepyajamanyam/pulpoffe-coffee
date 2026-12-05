@@ -2128,6 +2128,7 @@ button.added,
   text-decoration: underline !important;
   cursor: pointer !important;
   padding: 4px 8px !important;
+  white-space: nowrap !important;
   transition: color 0.15s ease !important;
 }
 .card-qty-controller .qty-remove-btn:hover {
@@ -2306,4 +2307,30 @@ html, body {
     width: 100vw !important;
     max-width: 100vw !important;
   }
+}
+
+/* ─── Basket Drawer Text Contrast & Admin Dashboard Polish ─── */
+#basket-dialog .basket-item strong,
+#basket-dialog .basket-item h3,
+#basket-dialog .basket-item .basket-item-title {
+  color: #F5F5F5 !important;
+}
+#basket-dialog .basket-item small,
+#basket-dialog .basket-item p {
+  color: #D9CDB6 !important;
+}
+
+#admin-auth,
+#admin-dashboard {
+  padding: 0 !important;
+}
+
+#admin-signout-btn {
+  color: #c0392b !important;
+  background: #FFFFFF !important;
+  border: 1px solid rgba(192, 57, 43, 0.4) !important;
+}
+#admin-signout-btn:hover {
+  background: #fdf2f2 !important;
+  border-color: #c0392b !important;
 }

@@ -538,7 +538,7 @@ function renderBasket() {
         const p = resolveProduct(id);
         const row = document.createElement('div');
         row.className = 'cart-page-item-row';
-        row.style.cssText = 'display:flex;align-items:center;gap:18px;padding:18px 0;border-bottom:1px solid var(--line);flex-wrap:wrap';
+        row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap';
 
         const img = document.createElement('img');
         img.src = p.image || 'media/products/gold-choco-orange.webp';
@@ -546,7 +546,7 @@ function renderBasket() {
         img.style.cssText = 'width:68px;height:68px;object-fit:contain;background:radial-gradient(circle,#f5efe6,#e5d9c5);border-radius:8px;padding:6px;flex-shrink:0';
 
         const details = document.createElement('div');
-        details.style.cssText = 'flex:1;min-width:160px';
+        details.style.cssText = 'flex:1;min-width:120px';
 
         const title = document.createElement('h3');
         title.textContent = p.name;
@@ -703,7 +703,8 @@ function toast(productOrVariant) {
 
   const name = typeof productOrVariant === 'string' ? productOrVariant : (productOrVariant.name || 'Coffee');
   const rawPack = typeof productOrVariant === 'object' ? (productOrVariant.pack || '') : '';
-  const pack = rawPack && !name.includes(rawPack) ? ` (${rawPack})` : '';
+  const packShort = rawPack.replace(/\s*pack$/i, '').trim();
+  const pack = rawPack && !name.includes(rawPack) && (!packShort || !name.includes(packShort)) ? ` (${rawPack})` : '';
 
   const msg = document.createElement('span');
   msg.innerHTML = `✓ Added <strong>${name}</strong>${pack} to basket`;

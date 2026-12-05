@@ -121,7 +121,7 @@
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('pulpoffe_saved_customer') || 'null'); } catch {}
 
-    const data = user || saved;
+    const data = (user || saved) ? { ...(saved || {}), ...(user || {}) } : null;
     if (data) {
       if ($('#step-name') && !$('#step-name').value && data.name) $('#step-name').value = data.name;
       if ($('#step-phone') && !$('#step-phone').value && data.phone) $('#step-phone').value = data.phone;
