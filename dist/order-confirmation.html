@@ -75,9 +75,13 @@
     }
     .receipt-grid {
       display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
       gap: 26px;
       align-items: start;
+    }
+    .receipt-grid > div,
+    .receipt-card {
+      min-width: 0;
     }
     @media (max-width: 860px) {
       .receipt-grid {
