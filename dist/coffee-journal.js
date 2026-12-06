@@ -1,8 +1,8 @@
 /**
  * PULPOFFE — COFFEE JOURNAL & STORY EXPANDABLE CHAPTERS
- * Shared accordion card renderer for:
- *  - craft.html (#coffee-journal-list): BLOG 01 – BLOG 06
- *  - story.html (#story-heritage-list & #story-pulpoffe-list): Origins + Story of Pulpoffe
+ * Shared card renderer for:
+ *  - craft.html (#coffee-journal-list): BLOG 01 – BLOG 06 (expandable with right-hand photo)
+ *  - story.html (#story-heritage-list & #story-pulpoffe-list): Compact grid cards without chapter badges
  */
 (() => {
   const JOURNAL_POSTS = [
@@ -10,6 +10,21 @@
       num: 'BLOG 01',
       title: 'THE RIPENING OF COFFEE',
       oneLiner: 'It Begins With a Cherry.',
+      image: 'media/journal/blog-01-ripening.webp',
+      imageAlt: 'Coffee cherries ripening through green, amber, and deep red stages on a Kodagu coffee branch',
+      imageCaption: 'Cherries maturing from green to deep red on our Kodagu estate branches.',
+      extraImages: [
+        {
+          src: 'media/journal/estate-cherries-red.webp',
+          alt: 'Sun-dappled coffee cherries turning bright red among estate leaves',
+          caption: 'Gradual cherry ripening'
+        },
+        {
+          src: 'media/journal/estate-cherries-clusters.webp',
+          alt: 'Deep ruby-purple clusters of mature coffee berries on the branch',
+          caption: 'Deep crimson maturity'
+        }
+      ],
       blocks: [
         { type: 'p', text: 'A coffee bean has a beginning that many people never get to see. Before it is roasted, ground or brewed, it grows inside a small fruit on a coffee plant.' },
         { type: 'p', text: 'When we think about coffee, we usually picture roasted beans or a freshly prepared cup. But the journey actually begins much earlier, with a fruit known as the coffee cherry.' },
@@ -24,6 +39,21 @@
       num: 'BLOG 02',
       title: 'THE HARVEST',
       oneLiner: 'Picking the Right Cherry Makes a Difference.',
+      image: 'media/journal/blog-02-harvest.webp',
+      imageAlt: 'Dense clusters of ripe red coffee cherries ready for selective picking in Kodagu',
+      imageCaption: 'Ripe crimson cherries ready for selective hand picking.',
+      extraImages: [
+        {
+          src: 'media/journal/estate-branch-sunlight.webp',
+          alt: 'Lush sunlit coffee branches heavy with red berries in the plantation',
+          caption: 'Selective picking rows'
+        },
+        {
+          src: 'media/journal/estate-canopy-fresh.webp',
+          alt: 'Highland forest shade canopy above Kodagu coffee bushes during harvest season',
+          caption: 'Kodagu shade canopy'
+        }
+      ],
       blocks: [
         { type: 'p', text: 'Once the coffee cherries begin to ripen, the attention moves from the plant to the harvest.' },
         { type: 'p', text: 'Harvesting is one of the most important stages in coffee cultivation.' },
@@ -39,6 +69,9 @@
       num: 'BLOG 03',
       title: 'SORTING THE HARVEST',
       oneLiner: 'Not Every Cherry Takes the Same Journey.',
+      image: 'media/journal/blog-03-sorting.webp',
+      imageAlt: 'Coffee plantation workers sorting freshly harvested cherries into buckets along a shaded estate path',
+      imageCaption: 'Inspecting and separating harvested cherries before processing begins.',
       blocks: [
         { type: 'p', text: 'The harvest is collected, but before the coffee moves into processing, it needs a closer look. Once the cherries arrive from the plantation, they are sorted and cleaned to remove unwanted material and separate fruits that may not be suitable for the intended processing method.' },
         { type: 'p', text: 'This may include leaves, small branches, damaged cherries and fruits that have not ripened properly.' },
@@ -54,6 +87,9 @@
       num: 'BLOG 04',
       title: 'THREE WAYS TO PROCESS COFFEE',
       oneLiner: 'One Fruit, Different Processing Journeys.',
+      image: 'media/journal/blog-04-processing.webp',
+      imageAlt: 'Three woven bamboo trays showing washed parchment beans, honey-process beans, and whole natural coffee cherries side by side',
+      imageCaption: 'Washed parchment, honey-process, and whole natural cherries side by side.',
       blocks: [
         { type: 'p', text: 'After harvesting and sorting, coffee takes a path that depends on how the fruit is processed.' },
         { type: 'p', text: 'The way coffee is handled after picking is an important part of its journey. The main processing approaches are generally known as washed, natural and honey or pulped-natural processing.' },
@@ -73,6 +109,9 @@
       num: 'BLOG 05',
       title: 'THE WASHED PROCESS',
       oneLiner: 'From Fresh Cherry to Parchment Coffee.',
+      image: 'media/journal/blog-05-washed.webp',
+      imageAlt: 'Freshly depulped coffee beans submerged and washed in crystal-clear mountain water inside a stone washing trough',
+      imageCaption: 'Washing depulped coffee seeds clean in mountain spring water.',
       blocks: [
         { type: 'p', text: 'One of the most familiar coffee-processing methods begins by removing the fruit and carefully cleaning what remains.' },
         { type: 'p', text: 'In the washed process, freshly harvested coffee cherries are first fed into a pulping machine.' },
@@ -89,6 +128,9 @@
       num: 'BLOG 06',
       title: 'DRYING AND PARCHMENT',
       oneLiner: 'Giving Coffee the Time to Dry.',
+      image: 'media/journal/blog-06-parchment.webp',
+      imageAlt: 'Golden parchment coffee beans spread evenly across a raised bamboo drying bed in dappled estate sunlight',
+      imageCaption: 'Raised drying beds bring parchment coffee down to balanced moisture.',
       blocks: [
         { type: 'p', text: 'After processing, coffee needs time and the right conditions before it can move forward.' },
         { type: 'p', text: 'Drying is an important stage because the moisture in the coffee needs to be reduced to a suitable level for storage and further processing.' },
@@ -104,7 +146,6 @@
 
   const STORY_HERITAGE = [
     {
-      num: 'PART 01',
       heading: 'A JOURNEY THAT BEGAN LONG BEFORE US.',
       oneLiner: 'Coffee has travelled through centuries, crossed borders and become part of everyday life in places far beyond where it first grew.',
       blocks: [
@@ -114,7 +155,6 @@
       ]
     },
     {
-      num: 'PART 02',
       heading: 'WHERE IT ALL BEGAN',
       oneLiner: 'From the Forests of Ethiopia to the Coffee Houses of Yemen.',
       blocks: [
@@ -127,7 +167,6 @@
       ]
     },
     {
-      num: 'PART 03',
       heading: 'A DRINK THAT TRAVELLED THE WORLD',
       oneLiner: 'From Local Tradition to a Global Favourite.',
       blocks: [
@@ -139,7 +178,6 @@
       ]
     },
     {
-      num: 'PART 04',
       heading: 'COFFEE ARRIVES IN INDIA',
       oneLiner: 'Seven Seeds and the Beginning of an Indian Coffee Tradition.',
       blocks: [
@@ -152,7 +190,6 @@
       ]
     },
     {
-      num: 'PART 05',
       heading: 'COFFEE FINDS ITS PLACE IN KODAGU',
       oneLiner: 'The Hills, the Plantations and a Changing Landscape.',
       blocks: [
@@ -168,7 +205,6 @@
 
   const STORY_PULPOFFE = [
     {
-      num: 'CHAPTER 01',
       heading: 'HOW IT ALL STARTED',
       oneLiner: 'An Idea Between Two College Friends.',
       blocks: [
@@ -180,7 +216,6 @@
       ]
     },
     {
-      num: 'CHAPTER 02',
       heading: 'FINDING OUR PLACE IN THE MARKET',
       oneLiner: 'Looking Beyond the Usual Cup.',
       blocks: [
@@ -192,7 +227,6 @@
       ]
     },
     {
-      num: 'CHAPTER 03',
       heading: 'TAKING THE FIRST STEP',
       oneLiner: 'From an Idea to Store Shelves.',
       blocks: [
@@ -203,7 +237,6 @@
       ]
     },
     {
-      num: 'CHAPTER 04',
       heading: 'WHAT PULPOFFE IS TODAY',
       oneLiner: 'Still Growing. Still Exploring Coffee.',
       blocks: [
@@ -213,28 +246,120 @@
         { type: 'p', text: 'We want to offer choices for people who enjoy their everyday coffee just as much as those who like discovering something different.' },
         { type: 'p', text: 'Our connection to Coorg continues to inspire the way we look at coffee. At the same time, we want Pulpoffe to reach beyond one region and become a brand that people can discover in stores and markets across India and internationally.' },
         { type: 'p', text: 'We are still building, learning and finding new ways to bring coffee to more people.' },
-        { type: 'p', text: 'And this is only the beginning.' }
-      ]
-    },
-    {
-      num: 'CHAPTER 05',
-      heading: 'THE PULPOFFE BELIEF',
-      oneLiner: 'We started with a simple idea: build something of our own around a product that has always had a place in our part of the world.',
-      blocks: [
+        { type: 'p', text: 'And this is only the beginning.' },
+        { type: 'p', text: 'We started with a simple idea: build something of our own around a product that has always had a place in our part of the world.' },
         { type: 'p', text: 'Today, that idea continues with every new variety we explore, every store we reach and every person who gives our coffee a try.' }
       ]
     }
   ];
 
-  function renderJournalCards(hostId, items, prefix) {
+  function createMediaAside(post) {
+    if (!post.image) return null;
+    const aside = document.createElement('div');
+    aside.className = 'journal-full-media';
+
+    const fig = document.createElement('figure');
+    fig.className = 'journal-media-figure';
+
+    const img = document.createElement('img');
+    img.src = post.image;
+    img.alt = post.imageAlt || post.title || post.heading || 'Pulpoffe Coffee Journal';
+    img.loading = 'lazy';
+    fig.append(img);
+
+    if (post.imageCaption) {
+      const cap = document.createElement('figcaption');
+      cap.textContent = post.imageCaption;
+      fig.append(cap);
+    }
+    aside.append(fig);
+
+    if (Array.isArray(post.extraImages) && post.extraImages.length) {
+      const thumbs = document.createElement('div');
+      thumbs.className = 'journal-media-thumbs';
+      post.extraImages.forEach((item) => {
+        const thumbFig = document.createElement('figure');
+        thumbFig.className = 'journal-thumb-card';
+        const thumbImg = document.createElement('img');
+        thumbImg.src = item.src;
+        thumbImg.alt = item.alt || '';
+        thumbImg.loading = 'lazy';
+        thumbFig.append(thumbImg);
+        if (item.caption) {
+          const thumbCap = document.createElement('figcaption');
+          thumbCap.textContent = item.caption;
+          thumbFig.append(thumbCap);
+        }
+        thumbs.append(thumbFig);
+      });
+      aside.append(thumbs);
+    }
+
+    return aside;
+  }
+
+  function renderJournalCards(hostId, items, prefix, opts) {
     const host = document.getElementById(hostId);
     if (!host) return;
     host.replaceChildren();
 
+    const options = opts || {};
+    const showBadge = options.showBadge !== false;
+    const isStoryGrid = options.isStoryGrid === true;
+
     items.forEach((post, idx) => {
       const card = document.createElement('article');
-      card.className = 'journal-card';
+      card.className = isStoryGrid ? 'journal-card story-box-card' : 'journal-card';
       card.id = `${prefix}-${String(idx + 1).padStart(2, '0')}`;
+
+      const bodyId = `${prefix}-full-${idx + 1}`;
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = isStoryGrid ? 'journal-read-btn story-box-read-btn' : 'journal-read-btn';
+      toggleBtn.setAttribute('aria-expanded', 'false');
+      toggleBtn.setAttribute('aria-controls', bodyId);
+      toggleBtn.textContent = 'Read more →';
+
+      const heading = document.createElement('h3');
+      heading.className = isStoryGrid ? 'story-box-title' : 'journal-title';
+      heading.textContent = post.heading || `${post.num} – ${post.title}`;
+
+      const oneLiner = document.createElement('p');
+      oneLiner.className = isStoryGrid ? 'story-box-preview' : 'journal-summary';
+      oneLiner.textContent = post.oneLiner;
+
+      if (isStoryGrid) {
+        const topWrap = document.createElement('div');
+        topWrap.className = 'story-box-top';
+        topWrap.append(heading, oneLiner);
+
+        const fullBody = document.createElement('div');
+        fullBody.id = bodyId;
+        fullBody.className = 'journal-full-body story-box-full-body';
+        fullBody.hidden = true;
+
+        post.blocks.forEach((blk) => {
+          const el = document.createElement(blk.type === 'h4' ? 'h4' : 'p');
+          el.textContent = blk.text;
+          fullBody.append(el);
+        });
+
+        const footerWrap = document.createElement('div');
+        footerWrap.className = 'story-box-footer';
+        footerWrap.append(toggleBtn);
+
+        toggleBtn.addEventListener('click', () => {
+          const isOpen = !fullBody.hidden;
+          fullBody.hidden = isOpen;
+          card.classList.toggle('is-open', !isOpen);
+          toggleBtn.setAttribute('aria-expanded', String(!isOpen));
+          toggleBtn.textContent = isOpen ? 'Read more →' : 'Show less ↑';
+        });
+
+        card.append(topWrap, fullBody, footerWrap);
+        host.append(card);
+        return;
+      }
 
       const headRow = document.createElement('div');
       headRow.className = 'journal-card-head';
@@ -242,28 +367,14 @@
       const metaWrap = document.createElement('div');
       metaWrap.className = 'journal-card-meta';
 
-      const badge = document.createElement('span');
-      badge.className = 'journal-badge';
-      badge.textContent = post.num;
+      if (showBadge && post.num) {
+        const badge = document.createElement('span');
+        badge.className = 'journal-badge';
+        badge.textContent = post.num;
+        metaWrap.append(badge);
+      }
 
-      const heading = document.createElement('h3');
-      heading.className = 'journal-title';
-      heading.textContent = post.heading || `${post.num} – ${post.title}`;
-
-      const oneLiner = document.createElement('p');
-      oneLiner.className = 'journal-summary';
-      oneLiner.textContent = post.oneLiner;
-
-      metaWrap.append(badge, heading, oneLiner);
-
-      const toggleBtn = document.createElement('button');
-      toggleBtn.type = 'button';
-      toggleBtn.className = 'journal-read-btn';
-      toggleBtn.setAttribute('aria-expanded', 'false');
-      const bodyId = `${prefix}-full-${idx + 1}`;
-      toggleBtn.setAttribute('aria-controls', bodyId);
-      toggleBtn.textContent = 'Read more →';
-
+      metaWrap.append(heading, oneLiner);
       headRow.append(metaWrap, toggleBtn);
 
       const fullBody = document.createElement('div');
@@ -271,11 +382,28 @@
       fullBody.className = 'journal-full-body';
       fullBody.hidden = true;
 
-      post.blocks.forEach((blk) => {
-        const el = document.createElement(blk.type === 'h4' ? 'h4' : 'p');
-        el.textContent = blk.text;
-        fullBody.append(el);
-      });
+      const mediaAside = createMediaAside(post);
+      if (mediaAside) {
+        const layout = document.createElement('div');
+        layout.className = 'journal-full-layout';
+
+        const copyCol = document.createElement('div');
+        copyCol.className = 'journal-full-copy';
+        post.blocks.forEach((blk) => {
+          const el = document.createElement(blk.type === 'h4' ? 'h4' : 'p');
+          el.textContent = blk.text;
+          copyCol.append(el);
+        });
+
+        layout.append(copyCol, mediaAside);
+        fullBody.append(layout);
+      } else {
+        post.blocks.forEach((blk) => {
+          const el = document.createElement(blk.type === 'h4' ? 'h4' : 'p');
+          el.textContent = blk.text;
+          fullBody.append(el);
+        });
+      }
 
       toggleBtn.addEventListener('click', () => {
         const isOpen = !fullBody.hidden;
@@ -290,7 +418,7 @@
     });
   }
 
-  renderJournalCards('coffee-journal-list', JOURNAL_POSTS, 'blog');
-  renderJournalCards('story-heritage-list', STORY_HERITAGE, 'heritage');
-  renderJournalCards('story-pulpoffe-list', STORY_PULPOFFE, 'pulpoffe');
+  renderJournalCards('coffee-journal-list', JOURNAL_POSTS, 'blog', { showBadge: true, isStoryGrid: false });
+  renderJournalCards('story-heritage-list', STORY_HERITAGE, 'heritage', { showBadge: false, isStoryGrid: true });
+  renderJournalCards('story-pulpoffe-list', STORY_PULPOFFE, 'pulpoffe', { showBadge: false, isStoryGrid: true });
 })();
