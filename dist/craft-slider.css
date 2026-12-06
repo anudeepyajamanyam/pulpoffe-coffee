@@ -534,6 +534,12 @@
   align-items: stretch;
 }
 
+@media (min-width: 860px) {
+  #story-heritage-list.story-box-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .story-box-card {
   display: flex;
   flex-direction: column;

@@ -40,8 +40,8 @@
       title: 'THE HARVEST',
       oneLiner: 'Picking the Right Cherry Makes a Difference.',
       image: 'media/journal/blog-02-harvest.webp',
-      imageAlt: 'Dense clusters of ripe red coffee cherries ready for selective picking in Kodagu',
-      imageCaption: 'Ripe crimson cherries ready for selective hand picking.',
+      imageAlt: 'Harvester hands selectively picking ripe red coffee cherries from a coffee branch',
+      imageCaption: 'Selective hand-picking of ripe crimson coffee cherries on the branch.',
       extraImages: [
         {
           src: 'media/journal/estate-branch-sunlight.webp',
@@ -70,8 +70,8 @@
       title: 'SORTING THE HARVEST',
       oneLiner: 'Not Every Cherry Takes the Same Journey.',
       image: 'media/journal/blog-03-sorting.webp',
-      imageAlt: 'Coffee plantation workers sorting freshly harvested cherries into buckets along a shaded estate path',
-      imageCaption: 'Inspecting and separating harvested cherries before processing begins.',
+      imageAlt: 'Hands sorting freshly harvested red coffee cherries on a sorting table',
+      imageCaption: 'Hand-sorting harvested coffee cherries to separate ripe fruit before processing.',
       blocks: [
         { type: 'p', text: 'The harvest is collected, but before the coffee moves into processing, it needs a closer look. Once the cherries arrive from the plantation, they are sorted and cleaned to remove unwanted material and separate fruits that may not be suitable for the intended processing method.' },
         { type: 'p', text: 'This may include leaves, small branches, damaged cherries and fruits that have not ripened properly.' },
@@ -110,8 +110,8 @@
       title: 'THE WASHED PROCESS',
       oneLiner: 'From Fresh Cherry to Parchment Coffee.',
       image: 'media/journal/blog-05-washed.webp',
-      imageAlt: 'Freshly depulped coffee beans submerged and washed in crystal-clear mountain water inside a stone washing trough',
-      imageCaption: 'Washing depulped coffee seeds clean in mountain spring water.',
+      imageAlt: 'Wet mill depulper separating clean parchment coffee beans from outer cherry pulp',
+      imageCaption: 'Separating cherry fruit from clean parchment seeds during wet processing.',
       blocks: [
         { type: 'p', text: 'One of the most familiar coffee-processing methods begins by removing the fruit and carefully cleaning what remains.' },
         { type: 'p', text: 'In the washed process, freshly harvested coffee cherries are first fed into a pulping machine.' },
