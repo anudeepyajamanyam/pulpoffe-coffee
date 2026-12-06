@@ -237,7 +237,7 @@ async function api(path, options = {}) {
       const saved = JSON.parse(localStorage.getItem('pulpoffe_contact_settings_v1') || 'null');
       if (saved) return saved;
     } catch {}
-    return { email: 'hello@pulpoffe.com', phone: '+91 98765 43210', address: 'Kodagu, Karnataka, India', published: true };
+    return { email: 'hello@pulpoffe.com', phone: '+91 99728 44706', address: 'Kodagu, Karnataka, India', published: true };
   }
 
   // Generic fallback response
@@ -468,24 +468,22 @@ if (isContact) {
 
   function setType(type) {
     if (!form) return;
-    form.elements.type.value = type;
-    document.querySelectorAll('[data-enquiry-type]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.enquiryType === type)));
-    const b2b = type === 'b2b';
-    form.elements.company.required = b2b;
+    const b2bType = 'b2b';
+    form.elements.type.value = b2bType;
+    form.elements.company.required = true;
     const companyLabel = $('#company-label');
     if (companyLabel && companyLabel.firstChild) {
-      companyLabel.firstChild.textContent = b2b ? 'Business / company name' : 'Business / company name (optional)';
+      companyLabel.firstChild.textContent = 'Business / company name *';
     }
     const volumeLabel = $('#volume-label');
-    if (volumeLabel) volumeLabel.hidden = !b2b;
+    if (volumeLabel) volumeLabel.hidden = false;
     const heading = $('#enquiry-heading');
-    if (heading) heading.textContent = b2b ? 'Let’s talk coffee.' : 'What’s on your mind?';
+    if (heading) heading.textContent = 'Let’s talk coffee.';
     const desc = $('#enquiry-description');
-    if (desc) desc.textContent = b2b ? 'Tell us about your business and the coffee you’re looking for.' : 'Questions about our coffee, your preferences, or a partnership? Start here.';
+    if (desc) desc.textContent = 'Tell us about your business and the coffee you’re looking for.';
   }
 
-  setType(params.get('type') === 'contact' ? 'contact' : 'b2b');
-  document.querySelectorAll('[data-enquiry-type]').forEach(b => b.addEventListener('click', () => setType(b.dataset.enquiryType)));
+  setType('b2b');
 
   try {
     const saved = JSON.parse(sessionStorage.getItem('pulpoffe-enquiry-draft') || 'null');
@@ -493,7 +491,7 @@ if (isContact) {
       for (const key of ['name', 'email', 'company', 'phone', 'interest', 'volume', 'message']) {
         if (typeof saved[key] === 'string' && form.elements[key]) form.elements[key].value = saved[key];
       }
-      if (saved.type === 'contact') setType('contact');
+      setType('b2b');
     }
     if (params.get('from') === 'basket' && form) {
       const selection = sessionStorage.getItem('pulpoffe-enquiry-selection');
