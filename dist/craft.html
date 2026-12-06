@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>The Craft — Pulpoffe</title>
+  <title>Coffee Journal — Pulpoffe</title>
   <meta name="description" content="Discover how Pulpoffe crafts instant coffee through freeze-drying, spray-drying, and agglomeration, traced from estate to cup.">
   <link rel="icon" href="assets/pulpoffe-mark-light.svg">
   <link rel="stylesheet" href="brand/v2-tokens.css">
@@ -24,7 +24,7 @@
       <nav aria-label="Main navigation">
         <a href="story.html">Our story</a>
         <a href="shop.html">Our coffees</a>
-        <a href="craft.html" class="on">The craft</a>
+        <a href="craft.html" class="on">Coffee Journal</a>
         <a href="contact.html?type=b2b">For business</a>
       </nav>
       
@@ -56,7 +56,7 @@
       <div class="mobile-nav-inner">
         <a href="story.html" class="mobile-nav-link">Our story</a>
         <a href="shop.html" class="mobile-nav-link">Our coffees</a>
-        <a href="craft.html" class="mobile-nav-link">The craft</a>
+        <a href="craft.html" class="mobile-nav-link">Coffee Journal</a>
         <a href="contact.html?type=b2b" class="mobile-nav-link">For business</a>
         <div class="mobile-nav-divider"></div>
         <div class="mobile-nav-subrow">
@@ -98,7 +98,7 @@
     <section class="alt" id="craft" style="background:#FAF8F5;padding:48px 0 64px">
       <div class="w">
         <div class="craft-moved-intro">
-          <span class="eye">The craft · Processing &amp; Science</span>
+          <span class="eye">Coffee Journal · Processing &amp; Science</span>
           <h1 class="craft-intro-heading">Instant coffee, <em>three ways.</em></h1>
           <p class="craft-intro-sub">
             Same estate beans, different drying methods. Choose the formulation that suits your cup.
@@ -182,6 +182,20 @@
         </div>
       </div>
     </section>
+
+    <!-- COFFEE JOURNAL (BLOGS 01–06 WITH INLINE EXPANSION) -->
+    <section id="coffee-journal" class="journal-section" aria-labelledby="coffee-journal-heading">
+      <div class="w">
+        <div class="journal-header">
+          <span class="eye">Coffee Journal · Estate Field Notes</span>
+          <h2 id="coffee-journal-heading" style="font-size:clamp(1.85rem, 3.2vw, 2.55rem);margin:8px 0 10px">From Cherry to Green Bean</h2>
+          <p style="color:var(--muted);font-size:0.98rem;margin:0;line-height:1.6">Explore every stage of coffee's journey inside the plantation and wet mill before roasting begins. Select <strong>Read more</strong> on any chapter to read in full.</p>
+        </div>
+        <div id="coffee-journal-list" class="journal-list">
+          <!-- Populated dynamically from coffee-journal.js -->
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- FOOTER -->
@@ -195,7 +209,7 @@
         <h4>Explore</h4>
         <a href="story.html">Our story</a>
         <a href="shop.html">Our coffees</a>
-        <a href="craft.html">The craft</a>
+        <a href="craft.html">Coffee Journal</a>
         <a href="contact.html?type=b2b">For business</a>
       </div>
       <div>
@@ -241,6 +255,7 @@
 
   <div class="basket-toast" role="status" aria-live="polite"></div>
   <script src="craft-slides.js"></script>
+  <script src="coffee-journal.js"></script>
   <script>
     (() => {
       const slides = window.PULPOFFE_CRAFT_SLIDES || [];
