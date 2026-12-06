@@ -5,7 +5,7 @@ const SECURITY_HEADERS = {
 };
 const STATUS_VALUES = new Set(['new', 'contacted', 'quoted', 'closed']);
 const MAX_BODY_BYTES = 16384;
-const DEFAULT_CONTACT = { email:'', phone:'', address:'Kodagu, Karnataka, India', published:false };
+const DEFAULT_CONTACT = { email:'hello@pulpoffe.com', phone:'+91 99728 44706', address:'Kodagu, Karnataka, India', published:true };
 const DEFAULT_STORE_CONFIG = { freeShippingThreshold: 1000, shippingFee: 60, supportNote: '' };
 const CUSTOMER_FIELDS = 'id, type, name, email, company, phone, interest, volume, message, status, created_at AS createdAt, updated_at AS updatedAt';
 const ADMIN_FIELDS = `${CUSTOMER_FIELDS}, user_id AS userId, account_email AS accountEmail`;
@@ -191,7 +191,7 @@ const siteDefaults = {
   intro:'Good coffee begins long before the first sip. Discover a world of flavour, from our roots to your ritual.',
   storyTitle:'Every great cup has deep roots.',
   story:'Ours begin in Kodagu, Karnataka. A place where coffee is part of the landscape, the livelihood, and the everyday.',
-  instagram:'', facebook:'', linkedin:'', youtube:'',
+  instagram:'https://www.instagram.com/pulpoffe?dmpr=MWkzZG83bDcxanp0ZA==', facebook:'', linkedin:'', youtube:'',
   shopBackText:'← Back to home',
   shopFilterAll:'All coffees',
   shopFilterGold:'Gold (Flavoured)',

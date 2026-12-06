@@ -7,9 +7,8 @@
     headline.replaceChildren();
     const lines=data.headline.split('\n');
     lines.forEach((line,index)=>{
-      if(index)headline.append(document.createElement('br'));
-      const piece=document.createElement(index===lines.length-1?'span':'span');
-      if(index===lines.length-1)piece.className='soft-accent';
+      const piece=document.createElement('span');
+      piece.className=index===lines.length-1?'soft-accent':'hero-line-nowrap';
       piece.textContent=line;headline.append(piece);
     });
   }
@@ -21,6 +20,10 @@
   if(footer)for(const [key,label] of Object.entries({instagram:'Instagram',facebook:'Facebook',linkedin:'LinkedIn',youtube:'YouTube'})){
     if(!data[key])continue;
     if(footer.querySelector(`a[href="${data[key]}"]`))continue;
-    const link=document.createElement('a');link.href=data[key];link.target='_blank';link.rel='noopener';link.textContent=label;footer.append(link);
+    if(key==='instagram'){
+      const existingIg=footer.querySelector('a[href*="instagram.com"]');
+      if(existingIg){existingIg.href=data[key];continue;}
+    }
+    const link=document.createElement('a');link.href=data[key];link.target='_blank';link.rel='noopener noreferrer';link.textContent=label;footer.append(link);
   }
 })().catch(()=>{});
