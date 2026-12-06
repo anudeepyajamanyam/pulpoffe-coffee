@@ -71,6 +71,9 @@ if (!db.prepare("PRAGMA table_info(products)").all().some(c => c.name === 'image
   db.exec(readFileSync(join(root, 'drizzle/0005_product_images.sql'), 'utf8'));
 }
 db.exec(readFileSync(join(root, 'drizzle/0006_order_email.sql'), 'utf8'));
+if (!db.prepare("PRAGMA table_info(products)").all().some(c => c.name === 'details_json')) {
+  db.exec(readFileSync(join(root, 'drizzle/0007_product_details.sql'), 'utf8'));
+}
 
 const orderKeyFile = join(dataDir, 'order-link-secret');
 if (!process.env.ORDER_LINK_SECRET && !existsSync(orderKeyFile)) {

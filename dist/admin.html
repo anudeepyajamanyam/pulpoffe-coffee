@@ -266,6 +266,7 @@
               <option value="diamond">Diamond Range</option>
             </select>
             <button type="button" id="admin-add-product-btn" class="btn p" style="min-height:36px;padding:0 14px;font-size:0.84rem" hidden>+ Add Coffee</button>
+            <button type="button" id="admin-shop-copy-btn" class="btn s" style="min-height:36px;padding:0 14px;font-size:0.84rem" hidden>Page Copy &amp; Labels</button>
             <span id="admin-item-count" style="font-size:0.85rem;color:var(--muted)"></span>
           </div>
         </div>
@@ -277,7 +278,7 @@
             <button type="button" id="admin-product-cancel" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.85rem;text-decoration:underline">Cancel</button>
           </div>
           <input type="hidden" id="prod-edit-id" value="">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
             <div class="checkout-form-group">
               <label for="prod-name">Product Name *</label>
               <input type="text" id="prod-name" required placeholder="e.g. Choco Orange">
@@ -291,17 +292,120 @@
               </select>
             </div>
             <div class="checkout-form-group">
-              <label for="prod-pack">Pack Label *</label>
+              <label for="prod-range">Range Subtitle Badge</label>
+              <input type="text" id="prod-range" placeholder="e.g. Gold Range · Granular">
+            </div>
+            <div class="checkout-form-group">
+              <label for="prod-processing">Processing Tag (Image Badge)</label>
+              <input type="text" id="prod-processing" placeholder="e.g. Granular, Spray-Dried, Freeze-Dried">
+            </div>
+            <div class="checkout-form-group">
+              <label for="prod-pack">Primary Pack Label *</label>
               <input type="text" id="prod-pack" required placeholder="100g pouch" value="100g pouch">
             </div>
             <div class="checkout-form-group">
-              <label for="prod-price">100g Price (INR) *</label>
-              <input type="number" id="prod-price" required min="1" step="0.01" placeholder="246">
+              <label for="prod-origin">Origin</label>
+              <input type="text" id="prod-origin" placeholder="Kodagu, Karnataka">
             </div>
+            <div class="checkout-form-group">
+              <label for="prod-rating">Rating (1.0 – 5.0)</label>
+              <input type="number" id="prod-rating" min="1" max="5" step="0.1" placeholder="4.8">
+            </div>
+            <div class="checkout-form-group">
+              <label for="prod-tax-note">Tax Badge Text</label>
+              <input type="text" id="prod-tax-note" placeholder="5% GST incl.">
+            </div>
+
+            <div style="grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px">
+              <span style="display:block;font-size:0.76rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:10px">Pack Prices (INR)</span>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
+                <div class="checkout-form-group">
+                  <label for="prod-price">100g Price (₹) *</label>
+                  <input type="number" id="prod-price" required min="1" step="0.01" placeholder="246">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="prod-price-200">200g Price (₹)</label>
+                  <input type="number" id="prod-price-200" min="1" step="0.01" placeholder="Auto 2x">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="prod-price-250">250g Price (₹)</label>
+                  <input type="number" id="prod-price-250" min="1" step="0.01" placeholder="Auto 2.5x">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="prod-price-500">500g Price (₹)</label>
+                  <input type="number" id="prod-price-500" min="1" step="0.01" placeholder="Auto 5x">
+                </div>
+              </div>
+            </div>
+
             <div class="checkout-form-group" style="grid-column:1/-1">
-              <label for="prod-note">Tasting Note / Description *</label>
+              <label for="prod-note">Short Tasting Note *</label>
               <input type="text" id="prod-note" required placeholder="Dark cocoa with vibrant zesty orange">
             </div>
+            <div class="checkout-form-group" style="grid-column:1/-1">
+              <label for="prod-description">Card &amp; Product Page Description</label>
+              <textarea id="prod-description" rows="2" placeholder="Full tasting description shown on Our Coffees cards and Product Details page" style="width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:0.88rem"></textarea>
+            </div>
+            <div class="checkout-form-group" style="grid-column:1/-1">
+              <label for="prod-flavors">Flavor Tags (comma-separated, shown as pills on card &amp; details page)</label>
+              <input type="text" id="prod-flavors" placeholder="Dark Cocoa, Orange Peel, Caramel, Vanilla">
+            </div>
+
+            <div style="grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px">
+              <span style="display:block;font-size:0.76rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:10px">Cupping &amp; Sensory Metrics (0 – 100)</span>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
+                <div class="checkout-form-group">
+                  <label for="prod-acidity">Acidity</label>
+                  <input type="number" id="prod-acidity" min="0" max="100" step="1" placeholder="65">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="prod-body">Body &amp; Mouthfeel</label>
+                  <input type="number" id="prod-body" min="0" max="100" step="1" placeholder="75">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="prod-aroma">Aroma Intensity</label>
+                  <input type="number" id="prod-aroma" min="0" max="100" step="1" placeholder="90">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="prod-sweetness">Sweetness</label>
+                  <input type="number" id="prod-sweetness" min="0" max="100" step="1" placeholder="85">
+                </div>
+              </div>
+            </div>
+
+            <div style="grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px">
+              <span style="display:block;font-size:0.76rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:10px">Recommended Brewing Ritual</span>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+                <div class="checkout-form-group">
+                  <label for="prod-water-temp">Water Temp</label>
+                  <input type="text" id="prod-water-temp" placeholder="90°C">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="prod-ratio">Coffee Ratio</label>
+                  <input type="text" id="prod-ratio" placeholder="1.5 tsp / 150ml">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="prod-steep-time">Dissolution / Steep</label>
+                  <input type="text" id="prod-steep-time" placeholder="Instant dissolution">
+                </div>
+                <div class="checkout-form-group" style="grid-column:1/-1">
+                  <label for="prod-serving">Serving Pairing</label>
+                  <input type="text" id="prod-serving" placeholder="Pairs beautifully with warm whole milk or poured over ice.">
+                </div>
+              </div>
+            </div>
+
+            <div style="grid-column:1/-1;display:flex;gap:20px;flex-wrap:wrap;padding:4px 2px">
+              <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.86rem;color:var(--ink);cursor:pointer">
+                <input type="checkbox" id="prod-visible" checked style="width:16px;height:16px;accent-color:var(--honey)">
+                <span>Show on Our Coffees storefront</span>
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.86rem;color:var(--ink);cursor:pointer">
+                <input type="checkbox" id="prod-featured" style="width:16px;height:16px;accent-color:var(--honey)">
+                <span>Featured selection</span>
+              </label>
+            </div>
+
             <div class="checkout-form-group" style="grid-column:1/-1">
               <label>Product Photos (Up to 6 photos · Auto-slides on Shop &amp; Product pages)</label>
               <div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px">
@@ -396,6 +500,49 @@
                 <input type="url" id="sc-yt" name="youtube" placeholder="https://youtube.com/...">
               </div>
             </div>
+
+            <div style="border-top:1px solid var(--line);padding-top:14px;margin-top:6px">
+              <strong style="display:block;font-size:0.86rem;color:var(--ink);margin-bottom:10px">Our Coffees Page Labels &amp; Copy</strong>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <div class="checkout-form-group">
+                  <label for="sc-shop-back">Back Link Text</label>
+                  <input type="text" id="sc-shop-back" name="shopBackText" placeholder="← Back to home">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="sc-shop-gst">Tax Label (Per Card)</label>
+                  <input type="text" id="sc-shop-gst" name="shopGstLabel" placeholder="5% GST incl.">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="sc-shop-all">Filter: All</label>
+                  <input type="text" id="sc-shop-all" name="shopFilterAll" placeholder="All coffees">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="sc-shop-gold">Filter: Gold</label>
+                  <input type="text" id="sc-shop-gold" name="shopFilterGold" placeholder="Gold (Flavoured)">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="sc-shop-silver">Filter: Silver</label>
+                  <input type="text" id="sc-shop-silver" name="shopFilterSilver" placeholder="Silver (Filter &amp; Pure)">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="sc-shop-diamond">Filter: Diamond</label>
+                  <input type="text" id="sc-shop-diamond" name="shopFilterDiamond" placeholder="Diamond (Single-Estate)">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="sc-shop-search-lbl">Search Label</label>
+                  <input type="text" id="sc-shop-search-lbl" name="shopSearchLabel" placeholder="Search coffees">
+                </div>
+                <div class="checkout-form-group">
+                  <label for="sc-shop-search-ph">Search Placeholder</label>
+                  <input type="text" id="sc-shop-search-ph" name="shopSearchPlaceholder" placeholder="Try choco orange, freeze dried or pure...">
+                </div>
+                <div class="checkout-form-group" style="grid-column:1/-1">
+                  <label for="sc-shop-note">Bottom Guarantee Note</label>
+                  <textarea id="sc-shop-note" name="shopCollectionNote" rows="2" style="width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:0.86rem"></textarea>
+                </div>
+              </div>
+            </div>
+
             <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
               <button type="submit" class="btn p" style="min-height:38px;padding:0 18px;font-size:0.88rem">Save Storefront Content</button>
               <span id="site-content-status" role="status" style="font-size:0.84rem;color:var(--accent)"></span>
@@ -460,6 +607,7 @@
   </footer>
 
   <script src="feedback.js"></script>
+  <script src="products-catalog.js"></script>
   <script src="portal.js"></script>
   <script>
     // Demo admin fill

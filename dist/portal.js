@@ -835,22 +835,55 @@ if (isAdmin) {
     const form = $('#admin-product-form');
     if (!form) return;
     form.hidden = false;
-    $('#admin-product-form-title').textContent = p ? `Edit Coffee: ${p.name}` : 'Add New Coffee';
-    $('#prod-edit-id').value = p ? p.id : '';
-    $('#prod-name').value = p ? p.name : '';
-    $('#prod-group').value = p ? (p.group || 'gold') : 'gold';
-    $('#prod-pack').value = p ? (p.pack || '100g pouch') : '100g pouch';
-    $('#prod-price').value = p && p.price != null ? p.price : '';
-    $('#prod-note').value = p ? (p.note || '') : '';
-    const existingImgs = Array.isArray(p?.images) && p.images.length
-      ? [...p.images]
-      : (p?.image ? [p.image] : ['media/products/gold-caramel.webp']);
+    const base = p && Array.isArray(window.OFFICIAL_PRODUCTS)
+      ? window.OFFICIAL_PRODUCTS.find(x => x.id === p.id)
+      : null;
+    const m = p ? { ...(base || {}), ...p } : null;
+    const basePrice = m && m.price != null ? Number(m.price) : '';
+    const prices = m?.prices || {};
+
+    $('#admin-product-form-title').textContent = m ? `Edit Coffee: ${m.name}` : 'Add New Coffee';
+    $('#prod-edit-id').value = m ? m.id : '';
+    $('#prod-name').value = m ? m.name : '';
+    $('#prod-group').value = m ? (m.group || 'gold') : 'gold';
+    $('#prod-range').value = m ? (m.range || '') : '';
+    $('#prod-processing').value = m ? (m.processing || '') : '';
+    $('#prod-pack').value = m ? (m.pack || '100g pouch') : '100g pouch';
+    $('#prod-origin').value = m ? (m.origin || 'Kodagu, Karnataka') : 'Kodagu, Karnataka';
+    $('#prod-rating').value = m && m.rating != null ? m.rating : '4.8';
+    $('#prod-tax-note').value = m ? (m.taxNote || '') : '';
+
+    $('#prod-price').value = basePrice !== '' ? basePrice : '';
+    $('#prod-price-200').value = prices['200g'] != null ? prices['200g'] : '';
+    $('#prod-price-250').value = prices['250g'] != null ? prices['250g'] : '';
+    $('#prod-price-500').value = prices['500g'] != null ? prices['500g'] : '';
+
+    $('#prod-note').value = m ? (m.note || '') : '';
+    $('#prod-description').value = m ? (m.description || m.note || '') : '';
+    $('#prod-flavors').value = m && Array.isArray(m.flavorNotes) ? m.flavorNotes.join(', ') : '';
+
+    $('#prod-acidity').value = m && m.acidity != null ? m.acidity : '60';
+    $('#prod-body').value = m && m.body != null ? m.body : '75';
+    $('#prod-aroma').value = m && m.aroma != null ? m.aroma : '85';
+    $('#prod-sweetness').value = m && m.sweetness != null ? m.sweetness : '75';
+
+    $('#prod-water-temp').value = m ? (m.waterTemp || '90°C') : '90°C';
+    $('#prod-ratio').value = m ? (m.ratio || '1.5 tsp / 150ml') : '1.5 tsp / 150ml';
+    $('#prod-steep-time').value = m ? (m.steepTime || 'Instant dissolution') : 'Instant dissolution';
+    $('#prod-serving').value = m ? (m.servingSuggestion || '') : '';
+
+    if ($('#prod-visible')) $('#prod-visible').checked = m ? (m.visible !== false) : true;
+    if ($('#prod-featured')) $('#prod-featured').checked = Boolean(m?.featured);
+
+    const existingImgs = Array.isArray(m?.images) && m.images.length
+      ? [...m.images]
+      : (m?.image ? [m.image] : ['media/products/gold-caramel.webp']);
     formImages = existingImgs.slice(0, 6);
     renderFormImagesGallery();
     $('#prod-image').value = '';
     if ($('#prod-image-file')) $('#prod-image-file').value = '';
     if ($('#prod-image-meta')) {
-      $('#prod-image-meta').textContent = p
+      $('#prod-image-meta').textContent = m
         ? `${formImages.length} photo(s) loaded — upload more or remove any above`
         : 'Default packshot added — upload additional photos for auto-slide';
     }
@@ -869,7 +902,8 @@ if (isAdmin) {
           <th style="padding:12px 14px">Coffee</th>
           <th style="padding:12px 10px">Collection</th>
           <th style="padding:12px 10px">Pack</th>
-          <th style="padding:12px 10px">100g Price</th>
+          <th style="padding:12px 10px">Pricing</th>
+          <th style="padding:12px 10px">Status</th>
           <th style="padding:12px 14px;text-align:right">Actions</th>
         </tr>
       </thead>
@@ -901,7 +935,13 @@ if (isAdmin) {
 
       const tdPrice = document.createElement('td');
       tdPrice.style.cssText = 'padding:10px;font-weight:700;color:var(--ink);white-space:nowrap';
-      tdPrice.textContent = p.price != null ? '₹' + Number(p.price).toFixed(0) : 'Enquiry';
+      const p500 = p.prices?.['500g'];
+      tdPrice.textContent = p.price != null ? ('₹' + Number(p.price).toFixed(0) + (p500 ? ` – ₹${Math.round(p500)}` : '')) : 'Enquiry';
+
+      const tdStatus = document.createElement('td');
+      tdStatus.style.cssText = 'padding:10px;white-space:nowrap';
+      const isVisible = p.visible !== false;
+      tdStatus.innerHTML = `<span style="display:inline-block;padding:2px 8px;border-radius:12px;font-size:0.72rem;font-weight:600;background:${isVisible ? '#eef6ec' : '#fbeae9'};color:${isVisible ? '#2e7d32' : '#c0392b'}">${isVisible ? 'Live' : 'Hidden'}</span>`;
 
       const tdAct = document.createElement('td');
       tdAct.style.cssText = 'padding:10px 14px;text-align:right;white-space:nowrap';
@@ -933,7 +973,7 @@ if (isAdmin) {
       });
 
       tdAct.append(editBtn, delBtn);
-      tr.append(tdCoffee, tdCol, tdPack, tdPrice, tdAct);
+      tr.append(tdCoffee, tdCol, tdPack, tdPrice, tdStatus, tdAct);
       tbody.append(tr);
     }
     wrap.append(table);
@@ -1000,6 +1040,7 @@ if (isAdmin) {
     if (!host) return;
     host.replaceChildren();
     if ($('#admin-add-product-btn')) $('#admin-add-product-btn').hidden = activeTab !== 'products';
+    if ($('#admin-shop-copy-btn')) $('#admin-shop-copy-btn').hidden = activeTab !== 'products';
     if ($('#admin-order-filter')) $('#admin-order-filter').hidden = activeTab !== 'orders';
     if ($('#request-filter')) $('#request-filter').hidden = activeTab !== 'inbox';
     if ($('#admin-product-filter')) $('#admin-product-filter').hidden = activeTab !== 'products';
@@ -1115,7 +1156,13 @@ if (isAdmin) {
       const sc = await api('/api/site-content');
       const scForm = $('#site-content-form');
       if (scForm) {
-        for (const key of ['headline', 'intro', 'storyTitle', 'story', 'instagram', 'facebook', 'linkedin', 'youtube']) {
+        for (const key of [
+          'headline', 'intro', 'storyTitle', 'story',
+          'instagram', 'facebook', 'linkedin', 'youtube',
+          'shopBackText', 'shopGstLabel', 'shopFilterAll', 'shopFilterGold',
+          'shopFilterSilver', 'shopFilterDiamond', 'shopSearchLabel',
+          'shopSearchPlaceholder', 'shopCollectionNote'
+        ]) {
           if (scForm.elements[key]) scForm.elements[key].value = sc[key] || '';
         }
       }
@@ -1212,6 +1259,10 @@ if (isAdmin) {
   });
 
   $('#admin-add-product-btn')?.addEventListener('click', () => openProductForm(null));
+  $('#admin-shop-copy-btn')?.addEventListener('click', () => {
+    document.querySelector('[data-admin-tab="settings"]')?.click();
+    $('#sc-shop-back')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
   $('#admin-product-cancel')?.addEventListener('click', () => {
     if ($('#admin-product-form')) $('#admin-product-form').hidden = true;
   });
@@ -1278,12 +1329,40 @@ if (isAdmin) {
       if (typedPath && formImages.length < 6 && !formImages.includes(typedPath)) {
         formImages.push(typedPath);
       }
+      const basePrice = Number($('#prod-price').value);
+      const packPrices = { '100g': basePrice };
+      for (const [size, sel] of [['200g', '#prod-price-200'], ['250g', '#prod-price-250'], ['500g', '#prod-price-500']]) {
+        const val = $(sel)?.value?.trim();
+        if (val) packPrices[size] = Number(val);
+      }
+      const flavorNotes = ($('#prod-flavors')?.value || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
       const body = {
         name: $('#prod-name').value.trim(),
         group: $('#prod-group').value,
         pack: $('#prod-pack').value.trim(),
-        price: Number($('#prod-price').value),
+        price: basePrice,
+        prices: packPrices,
         note: $('#prod-note').value.trim(),
+        description: $('#prod-description')?.value.trim() || '',
+        range: $('#prod-range')?.value.trim() || '',
+        processing: $('#prod-processing')?.value.trim() || '',
+        origin: $('#prod-origin')?.value.trim() || '',
+        rating: $('#prod-rating')?.value?.trim() ? Number($('#prod-rating').value) : '',
+        taxNote: $('#prod-tax-note')?.value.trim() || '',
+        flavorNotes,
+        acidity: $('#prod-acidity')?.value?.trim() ? Number($('#prod-acidity').value) : '',
+        body: $('#prod-body')?.value?.trim() ? Number($('#prod-body').value) : '',
+        aroma: $('#prod-aroma')?.value?.trim() ? Number($('#prod-aroma').value) : '',
+        sweetness: $('#prod-sweetness')?.value?.trim() ? Number($('#prod-sweetness').value) : '',
+        waterTemp: $('#prod-water-temp')?.value.trim() || '',
+        ratio: $('#prod-ratio')?.value.trim() || '',
+        steepTime: $('#prod-steep-time')?.value.trim() || '',
+        servingSuggestion: $('#prod-serving')?.value.trim() || '',
+        visible: $('#prod-visible') ? $('#prod-visible').checked : true,
+        featured: $('#prod-featured') ? $('#prod-featured').checked : false,
         image: formImages[0] || '',
         images: formImages
       };
@@ -1337,7 +1416,16 @@ if (isAdmin) {
           instagram: form.elements.instagram.value,
           facebook: form.elements.facebook?.value || '',
           linkedin: form.elements.linkedin.value,
-          youtube: form.elements.youtube?.value || ''
+          youtube: form.elements.youtube?.value || '',
+          shopBackText: form.elements.shopBackText?.value || '',
+          shopGstLabel: form.elements.shopGstLabel?.value || '',
+          shopFilterAll: form.elements.shopFilterAll?.value || '',
+          shopFilterGold: form.elements.shopFilterGold?.value || '',
+          shopFilterSilver: form.elements.shopFilterSilver?.value || '',
+          shopFilterDiamond: form.elements.shopFilterDiamond?.value || '',
+          shopSearchLabel: form.elements.shopSearchLabel?.value || '',
+          shopSearchPlaceholder: form.elements.shopSearchPlaceholder?.value || '',
+          shopCollectionNote: form.elements.shopCollectionNote?.value || ''
         })
       });
       if (status) status.textContent = 'Saved & published to storefront!';
