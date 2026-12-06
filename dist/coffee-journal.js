@@ -1,7 +1,8 @@
 /**
- * PULPOFFE — COFFEE JOURNAL (BLOG 01 – BLOG 06)
- * Renders each journal entry with its blog number, heading, one-line summary,
- * and an inline Read more / Show less toggle that expands the full article below.
+ * PULPOFFE — COFFEE JOURNAL & STORY EXPANDABLE CHAPTERS
+ * Shared accordion card renderer for:
+ *  - craft.html (#coffee-journal-list): BLOG 01 – BLOG 06
+ *  - story.html (#story-heritage-list & #story-pulpoffe-list): Origins + Story of Pulpoffe
  */
 (() => {
   const JOURNAL_POSTS = [
@@ -101,65 +102,195 @@
     }
   ];
 
-  const host = document.getElementById('coffee-journal-list');
-  if (!host) return;
-  host.replaceChildren();
+  const STORY_HERITAGE = [
+    {
+      num: 'PART 01',
+      heading: 'A JOURNEY THAT BEGAN LONG BEFORE US.',
+      oneLiner: 'Coffee has travelled through centuries, crossed borders and become part of everyday life in places far beyond where it first grew.',
+      blocks: [
+        { type: 'p', text: 'What began among the highlands of East Africa gradually found its way into different cultures, traditions and communities. Along the way, it reached India, became part of the southern hills and found a lasting place in regions such as Kodagu.' },
+        { type: 'p', text: 'Today, coffee means different things to different people. For some, it is a daily habit. For others, it is something to explore, understand and appreciate.' },
+        { type: 'p', text: 'At Pulpoffe, we are part of this continuing journey.' }
+      ]
+    },
+    {
+      num: 'PART 02',
+      heading: 'WHERE IT ALL BEGAN',
+      oneLiner: 'From the Forests of Ethiopia to the Coffee Houses of Yemen.',
+      blocks: [
+        { type: 'p', text: 'The origins of coffee can be traced to Ethiopia, where coffee plants grew naturally in the highland forests.' },
+        { type: 'p', text: 'There are many stories about how people first discovered coffee. The well-known tale of a goat herder noticing the energy of his animals is one of them, although it is better understood as folklore rather than established history.' },
+        { type: 'p', text: 'The story becomes more firmly documented when we look towards Yemen.' },
+        { type: 'p', text: 'By the fifteenth century, coffee was being cultivated and consumed there. It became particularly important among communities who valued it for helping them remain awake during long hours of prayer and study.' },
+        { type: 'p', text: 'The drink slowly moved beyond these circles. Trade routes helped carry coffee to other cities and regions, and places such as Mocha became closely associated with its growing trade.' },
+        { type: 'p', text: 'It was the beginning of coffee\'s journey into the wider world.' }
+      ]
+    },
+    {
+      num: 'PART 03',
+      heading: 'A DRINK THAT TRAVELLED THE WORLD',
+      oneLiner: 'From Local Tradition to a Global Favourite.',
+      blocks: [
+        { type: 'p', text: 'As trade expanded, coffee travelled through the Middle East and North Africa before reaching Europe.' },
+        { type: 'p', text: 'Coffee houses began appearing in major cities. They became places where people met, exchanged ideas, discussed business and spent time together.' },
+        { type: 'p', text: 'By the seventeenth century, coffee was becoming familiar in different parts of Europe. It eventually travelled even further, and cultivation began spreading to other tropical regions.' },
+        { type: 'p', text: 'What makes the history interesting is that coffee never remained exactly the same wherever it went.' },
+        { type: 'p', text: 'Different places developed their own ways of growing, preparing and enjoying it. Over time, coffee became more than a drink. It became part of local culture.' }
+      ]
+    },
+    {
+      num: 'PART 04',
+      heading: 'COFFEE ARRIVES IN INDIA',
+      oneLiner: 'Seven Seeds and the Beginning of an Indian Coffee Tradition.',
+      blocks: [
+        { type: 'p', text: 'One of the best-known stories in Indian coffee history is associated with Baba Budan.' },
+        { type: 'p', text: 'According to the traditional account, around 1600 AD, Baba Budan brought seven coffee seeds from Mocha in Yemen and planted them in the hills now known as Baba Budan Giri in Karnataka.' },
+        { type: 'p', text: 'The seven seeds are remembered as an important beginning in India\'s coffee-growing story.' },
+        { type: 'p', text: 'For many years, coffee remained a relatively small-scale crop, grown in gardens and local plantations. During the eighteenth century, commercial coffee plantations began developing across parts of southern India.' },
+        { type: 'p', text: 'The industry gradually grew, and the hills of Karnataka became closely associated with coffee cultivation.' },
+        { type: 'p', text: 'Today, India has its own identity in the coffee world, with different growing regions, varieties and traditions.' }
+      ]
+    },
+    {
+      num: 'PART 05',
+      heading: 'COFFEE FINDS ITS PLACE IN KODAGU',
+      oneLiner: 'The Hills, the Plantations and a Changing Landscape.',
+      blocks: [
+        { type: 'p', text: 'As commercial coffee cultivation expanded in southern India, Kodagu became an important part of the region\'s coffee story.' },
+        { type: 'p', text: 'The district\'s history with coffee developed over generations. During the nineteenth century, plantation activity expanded, changing the agricultural landscape and creating a strong association between the region and coffee.' },
+        { type: 'p', text: 'Coffee became part of the working life of many communities in Kodagu.' },
+        { type: 'p', text: 'The plantations, the growing seasons and the harvest brought their own rhythm to the region. Coffee cultivation was influenced by the land, weather and the people who worked through each stage of the crop.' },
+        { type: 'p', text: 'Even today, when people speak about coffee from Karnataka, Kodagu remains one of the regions that comes to mind.' },
+        { type: 'p', text: 'Its connection with coffee is not simply about producing a crop. It is also about the people, the landscape and the traditions that have grown alongside it.' }
+      ]
+    }
+  ];
 
-  JOURNAL_POSTS.forEach((post, idx) => {
-    const card = document.createElement('article');
-    card.className = 'journal-card';
-    card.id = 'blog-' + String(idx + 1).padStart(2, '0');
+  const STORY_PULPOFFE = [
+    {
+      num: 'CHAPTER 01',
+      heading: 'HOW IT ALL STARTED',
+      oneLiner: 'An Idea Between Two College Friends.',
+      blocks: [
+        { type: 'p', text: 'Some businesses begin with a detailed plan. Others begin with a simple conversation.' },
+        { type: 'p', text: 'Pulpoffe began during our college days, when my partner and I started exploring the idea of building something of our own.' },
+        { type: 'p', text: 'We knew we wanted to start a business, but we were still figuring out what that business would be.' },
+        { type: 'p', text: 'With Coorg being my native place, coffee felt like a natural place to start looking. It was an industry with a strong connection to the region, an established market and plenty of possibilities to explore.' },
+        { type: 'p', text: 'That curiosity led us to take a closer look at the coffee business.' }
+      ]
+    },
+    {
+      num: 'CHAPTER 02',
+      heading: 'FINDING OUR PLACE IN THE MARKET',
+      oneLiner: 'Looking Beyond the Usual Cup.',
+      blocks: [
+        { type: 'p', text: 'As we started understanding the market, we realised there were several ways to enter the coffee business.' },
+        { type: 'p', text: 'Roasted coffee, coffee powder, instant coffee and different blends all had their own markets. After looking at the possibilities, we felt instant coffee would be a practical starting point for us.' },
+        { type: 'p', text: 'It gave us an opportunity to introduce our products to customers while leaving room to explore other varieties as the business grew.' },
+        { type: 'p', text: 'We also noticed something about the way many newer coffee brands were approaching the market. A lot of the activity we came across was focused on online selling.' },
+        { type: 'p', text: 'We saw an opportunity to approach things differently. Rather than depending only on Instagram or online platforms, we wanted people to find our coffee in the stores they already visited.' }
+      ]
+    },
+    {
+      num: 'CHAPTER 03',
+      heading: 'TAKING THE FIRST STEP',
+      oneLiner: 'From an Idea to Store Shelves.',
+      blocks: [
+        { type: 'p', text: 'We decided to take the offline route.' },
+        { type: 'p', text: 'The idea was simple: get our coffee into physical stores, reach people through everyday shopping and build the brand one customer at a time.' },
+        { type: 'p', text: 'It meant going beyond having a product online. We had to think about how the coffee would reach retailers, how it would be presented on shelves and how people would discover it.' },
+        { type: 'p', text: 'That became the beginning of our journey into offline retail. There was a lot to understand along the way, but every step helped us get a little clearer about the kind of coffee business we wanted to build.' }
+      ]
+    },
+    {
+      num: 'CHAPTER 04',
+      heading: 'WHAT PULPOFFE IS TODAY',
+      oneLiner: 'Still Growing. Still Exploring Coffee.',
+      blocks: [
+        { type: 'p', text: 'What began as an idea between two college friends has grown into an ambition to build a complete coffee brand.' },
+        { type: 'p', text: 'We started with instant coffee, but we never wanted our journey to stop with just one category.' },
+        { type: 'p', text: 'Today, our vision brings together different kinds of coffee, including pure instant coffee, coffee and chicory blends, roasted coffee, flavoured varieties and specialty selections.' },
+        { type: 'p', text: 'We want to offer choices for people who enjoy their everyday coffee just as much as those who like discovering something different.' },
+        { type: 'p', text: 'Our connection to Coorg continues to inspire the way we look at coffee. At the same time, we want Pulpoffe to reach beyond one region and become a brand that people can discover in stores and markets across India and internationally.' },
+        { type: 'p', text: 'We are still building, learning and finding new ways to bring coffee to more people.' },
+        { type: 'p', text: 'And this is only the beginning.' }
+      ]
+    },
+    {
+      num: 'CHAPTER 05',
+      heading: 'THE PULPOFFE BELIEF',
+      oneLiner: 'We started with a simple idea: build something of our own around a product that has always had a place in our part of the world.',
+      blocks: [
+        { type: 'p', text: 'Today, that idea continues with every new variety we explore, every store we reach and every person who gives our coffee a try.' }
+      ]
+    }
+  ];
 
-    const headRow = document.createElement('div');
-    headRow.className = 'journal-card-head';
+  function renderJournalCards(hostId, items, prefix) {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    host.replaceChildren();
 
-    const metaWrap = document.createElement('div');
-    metaWrap.className = 'journal-card-meta';
+    items.forEach((post, idx) => {
+      const card = document.createElement('article');
+      card.className = 'journal-card';
+      card.id = `${prefix}-${String(idx + 1).padStart(2, '0')}`;
 
-    const badge = document.createElement('span');
-    badge.className = 'journal-badge';
-    badge.textContent = post.num;
+      const headRow = document.createElement('div');
+      headRow.className = 'journal-card-head';
 
-    const heading = document.createElement('h3');
-    heading.className = 'journal-title';
-    heading.textContent = `${post.num} – ${post.title}`;
+      const metaWrap = document.createElement('div');
+      metaWrap.className = 'journal-card-meta';
 
-    const oneLiner = document.createElement('p');
-    oneLiner.className = 'journal-summary';
-    oneLiner.textContent = post.oneLiner;
+      const badge = document.createElement('span');
+      badge.className = 'journal-badge';
+      badge.textContent = post.num;
 
-    metaWrap.append(badge, heading, oneLiner);
+      const heading = document.createElement('h3');
+      heading.className = 'journal-title';
+      heading.textContent = post.heading || `${post.num} – ${post.title}`;
 
-    const toggleBtn = document.createElement('button');
-    toggleBtn.type = 'button';
-    toggleBtn.className = 'journal-read-btn';
-    toggleBtn.setAttribute('aria-expanded', 'false');
-    const bodyId = `journal-full-${idx + 1}`;
-    toggleBtn.setAttribute('aria-controls', bodyId);
-    toggleBtn.textContent = 'Read more →';
+      const oneLiner = document.createElement('p');
+      oneLiner.className = 'journal-summary';
+      oneLiner.textContent = post.oneLiner;
 
-    headRow.append(metaWrap, toggleBtn);
+      metaWrap.append(badge, heading, oneLiner);
 
-    const fullBody = document.createElement('div');
-    fullBody.id = bodyId;
-    fullBody.className = 'journal-full-body';
-    fullBody.hidden = true;
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'journal-read-btn';
+      toggleBtn.setAttribute('aria-expanded', 'false');
+      const bodyId = `${prefix}-full-${idx + 1}`;
+      toggleBtn.setAttribute('aria-controls', bodyId);
+      toggleBtn.textContent = 'Read more →';
 
-    post.blocks.forEach((blk) => {
-      const el = document.createElement(blk.type === 'h4' ? 'h4' : 'p');
-      el.textContent = blk.text;
-      fullBody.append(el);
+      headRow.append(metaWrap, toggleBtn);
+
+      const fullBody = document.createElement('div');
+      fullBody.id = bodyId;
+      fullBody.className = 'journal-full-body';
+      fullBody.hidden = true;
+
+      post.blocks.forEach((blk) => {
+        const el = document.createElement(blk.type === 'h4' ? 'h4' : 'p');
+        el.textContent = blk.text;
+        fullBody.append(el);
+      });
+
+      toggleBtn.addEventListener('click', () => {
+        const isOpen = !fullBody.hidden;
+        fullBody.hidden = isOpen;
+        card.classList.toggle('is-open', !isOpen);
+        toggleBtn.setAttribute('aria-expanded', String(!isOpen));
+        toggleBtn.textContent = isOpen ? 'Read more →' : 'Show less ↑';
+      });
+
+      card.append(headRow, fullBody);
+      host.append(card);
     });
+  }
 
-    toggleBtn.addEventListener('click', () => {
-      const isOpen = !fullBody.hidden;
-      fullBody.hidden = isOpen;
-      card.classList.toggle('is-open', !isOpen);
-      toggleBtn.setAttribute('aria-expanded', String(!isOpen));
-      toggleBtn.textContent = isOpen ? 'Read more →' : 'Show less ↑';
-    });
-
-    card.append(headRow, fullBody);
-    host.append(card);
-  });
+  renderJournalCards('coffee-journal-list', JOURNAL_POSTS, 'blog');
+  renderJournalCards('story-heritage-list', STORY_HERITAGE, 'heritage');
+  renderJournalCards('story-pulpoffe-list', STORY_PULPOFFE, 'pulpoffe');
 })();

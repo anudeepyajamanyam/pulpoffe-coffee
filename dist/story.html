@@ -7,6 +7,7 @@
   <meta name="description" content="Discover the origins of Pulpoffe. From hand-picked ripe cherries in high-altitude Kodagu to honest estate-traced coffee.">
   <link rel="icon" href="assets/pulpoffe-mark-light.svg">
   <link rel="stylesheet" href="brand/v2-tokens.css">
+  <link rel="stylesheet" href="craft-slider.css">
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <link rel="stylesheet" href="feedback.css">
 </head>
@@ -159,6 +160,29 @@
         </div>
       </div>
     </section>
+
+    <!-- EXPANDABLE COFFEE HERITAGE & PULPOFFE STORY CHAPTERS -->
+    <section id="story-chronicles" class="journal-section" aria-labelledby="story-heritage-heading">
+      <div class="w">
+        <div class="journal-group">
+          <div class="journal-header">
+            <span class="eye">Heritage · Roots &amp; Journey</span>
+            <h2 id="story-heritage-heading" style="font-size:clamp(1.85rem, 3.2vw, 2.55rem);margin:8px 0 10px">From Highland Forests to Kodagu</h2>
+            <p style="color:var(--muted);font-size:0.98rem;margin:0;line-height:1.6">Explore how coffee travelled from Ethiopia and Yemen to Karnataka’s hills. Select <strong>Read more</strong> on any chapter to read in full.</p>
+          </div>
+          <div id="story-heritage-list" class="journal-list"></div>
+        </div>
+
+        <div class="journal-group">
+          <div class="journal-header">
+            <span class="eye">Founders &amp; Vision</span>
+            <h2 id="story-pulpoffe-heading" style="font-size:clamp(1.85rem, 3.2vw, 2.55rem);margin:8px 0 10px">THE STORY OF PULPOFFE</h2>
+            <p style="color:var(--muted);font-size:0.98rem;margin:0;line-height:1.6">From two college friends with an idea in Coorg to building a complete coffee brand. Select <strong>Read more</strong> on any chapter to read more.</p>
+          </div>
+          <div id="story-pulpoffe-list" class="journal-list"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- FOOTER -->
@@ -217,6 +241,7 @@
   </dialog>
 
   <div class="basket-toast" role="status" aria-live="polite"></div>
+  <script src="coffee-journal.js"></script>
   <script src="feedback.js"></script>
   <script src="shop.js"></script>
   <script src="portal.js"></script>
