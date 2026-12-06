@@ -65,10 +65,8 @@
       margin: 0;
     }
     .spotlight-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr);
-      gap: 32px;
-      align-items: start;
+      display: block;
+      width: 100%;
     }
     .spotlight-article {
       background: #FFFFFF;
@@ -76,6 +74,14 @@
       border-radius: 12px;
       padding: clamp(24px, 3vw, 36px);
       box-shadow: 0 6px 20px rgba(61,43,31,0.05);
+    }
+    .spotlight-actions {
+      margin-top: 26px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
     }
     .spotlight-article p {
       color: #46372C;
@@ -247,18 +253,15 @@
       </div>
 
       <div class="spotlight-grid">
-        <article class="spotlight-article" id="story-body">
-          <!-- Populated dynamically -->
-        </article>
-
-        <aside class="spotlight-metrics">
-          <h3>Estate &amp; Field Notes</h3>
-          <div id="story-metrics-list"></div>
-          <div style="margin-top:22px;display:flex;flex-direction:column;gap:10px">
-            <a id="story-cta" class="btn p" href="shop.html" style="width:100%;justify-content:center">Explore Coffees →</a>
-            <a class="btn" href="craft.html" style="width:100%;justify-content:center;color:var(--ink)!important;border-color:rgba(61,43,31,0.28)!important">Back to Coffee Journal</a>
+        <article class="spotlight-article">
+          <div id="story-body">
+            <!-- Populated dynamically -->
           </div>
-        </aside>
+          <div class="spotlight-actions">
+            <a id="story-cta" class="btn p" href="shop.html">Explore Coffees →</a>
+            <a class="btn" href="craft.html" style="color:var(--ink)!important;border-color:rgba(61,43,31,0.28)!important">Back to Coffee Journal</a>
+          </div>
+        </article>
       </div>
 
       <section class="more-slides-section">
@@ -346,9 +349,11 @@
       bodyEl.innerHTML = slide.paragraphs.map(p => `<p>${p}</p>`).join('');
 
       const metricsEl = document.getElementById('story-metrics-list');
-      metricsEl.innerHTML = slide.metrics.map(m =>
-        `<div class="metric-row"><span>${m.label}</span><strong>${m.value}</strong></div>`
-      ).join('');
+      if (metricsEl && Array.isArray(slide.metrics)) {
+        metricsEl.innerHTML = slide.metrics.map(m =>
+          `<div class="metric-row"><span>${m.label}</span><strong>${m.value}</strong></div>`
+        ).join('');
+      }
 
       const ctaEl = document.getElementById('story-cta');
       ctaEl.textContent = (slide.ctaLabel || 'Browse Coffees') + ' →';
