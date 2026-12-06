@@ -444,8 +444,8 @@ if (isContact) {
       if (!form.elements.email.value) form.elements.email.value = user.email;
       form.querySelector('[type=submit]').innerHTML = 'Send enquiry <span>→</span>';
     } else {
-      note.append(node('span', '', 'Sign in to track your enquiry: '));
-      const a = node('a', 'underlined', 'Sign in or create an account →');
+      note.append(node('span', '', 'No account needed — submit directly, or '));
+      const a = node('a', 'underlined', 'sign in to track in your account →');
       a.href = 'account.html?return_to=' + encodeURIComponent('contact.html?type=' + (form.elements.type?.value || 'b2b'));
       a.addEventListener('click', saveDraft);
       note.append(a);
@@ -481,9 +481,13 @@ if (isContact) {
         node('strong', '', 'Your enquiry has been received.'),
         node('span', '', ' Reference: ' + (result.id || '').slice(0, 8) + '. ')
       );
-      const link = node('a', 'underlined', 'Track it in My account →');
-      link.href = 'account.html';
-      status.append(link);
+      if (user) {
+        const link = node('a', 'underlined', 'Track it in My account →');
+        link.href = 'account.html';
+        status.append(link);
+      } else {
+        status.append(node('span', '', 'Our team will get back to you shortly.'));
+      }
       try {
         sessionStorage.removeItem('pulpoffe-enquiry-draft');
         sessionStorage.removeItem('pulpoffe-enquiry-selection');

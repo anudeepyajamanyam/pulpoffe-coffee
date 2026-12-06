@@ -536,7 +536,19 @@
 
 @media (min-width: 860px) {
   #story-heritage-list.story-box-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #story-heritage-list.story-box-grid .story-box-card {
+    grid-column: span 2;
+  }
+  #story-heritage-list.story-box-grid .story-box-card:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+  #story-heritage-list.story-box-grid .story-box-card:nth-child(5) {
+    grid-column: 4 / span 2;
+  }
+  #story-heritage-list.story-box-grid .story-box-card.is-open {
+    grid-column: 1 / -1;
   }
 }
 

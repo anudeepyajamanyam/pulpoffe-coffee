@@ -1373,15 +1373,15 @@ async function api(request, env, path) {
   const adminRoute = path === '/api/admin/enquiries' || path.startsWith('/api/admin/enquiries/');
   const enquiryRoute = path === '/api/enquiries';
   if (!adminRoute && !enquiryRoute) return json({ error: 'Not found.' }, 404);
-  if (!user) return json({ error: 'Sign in to continue.' }, 401);
-  if (adminRoute && user.role !== 'admin') return json({ error: 'Administrator access is required.' }, 403);
   if (!env.DB?.prepare) return json({ error: 'Enquiries are temporarily unavailable. Please try again shortly.' }, 503);
 
   if (request.method === 'GET') {
+    if (!user) return json({ error: 'Sign in to continue.' }, 401);
+    if (adminRoute && user.role !== 'admin') return json({ error: 'Administrator access is required.' }, 403);
     if (path !== '/api/enquiries' && path !== '/api/admin/enquiries') return json({ error: 'Not found.' }, 404);
     const query = adminRoute
       ? env.DB.prepare(`SELECT ${ADMIN_FIELDS} FROM enquiries ORDER BY created_at DESC, id DESC`)
-      : env.DB.prepare(`SELECT ${CUSTOMER_FIELDS} FROM enquiries WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 100`).bind(user.id);
+      : env.DB.prepare(`SELECT ${CUSTOMER_FIELDS} FROM enquiries WHERE user_id = ? OR LOWER(account_email) = LOWER(?) ORDER BY created_at DESC, id DESC LIMIT 100`).bind(user.id, user.email);
     const result = await query.all();
     return json({ enquiries: result.results || [] });
   }
@@ -1391,14 +1391,20 @@ async function api(request, env, path) {
   if (path === '/api/enquiries' && request.method === 'POST') {
     const payload = await readBody(request); if (payload.error) return payload.error;
     const validation = validateEnquiry(payload.value); if (validation.error) return json({ error: validation.error }, 400);
+    const item = validation.item;
+    const senderEmail = user?.email || item.email;
+    const senderUserId = user?.id || `guest:${item.email.toLowerCase()}`;
     const since = new Date(Date.now() - 3600000).toISOString();
-    const count = await env.DB.prepare('SELECT COUNT(*) AS count FROM enquiries WHERE user_id = ? AND created_at > ?').bind(user.id, since).first();
+    const count = await env.DB.prepare('SELECT COUNT(*) AS count FROM enquiries WHERE LOWER(account_email) = LOWER(?) AND created_at > ?').bind(senderEmail, since).first();
     if (Number(count?.count) >= 20) return json({ error: 'You have sent several enquiries recently. Please try again later.' }, 429);
-    const item = validation.item, id = crypto.randomUUID(), now = new Date().toISOString();
+    const id = crypto.randomUUID(), now = new Date().toISOString();
     await env.DB.prepare('INSERT INTO enquiries (id,user_id,account_email,type,name,email,company,phone,interest,volume,message,consent,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(id, user.id, user.email, item.type, item.name, item.email, item.company, item.phone, item.interest, item.volume, item.message, 1, 'new', now, now).run();
+      .bind(id, senderUserId, senderEmail, item.type, item.name, item.email, item.company, item.phone, item.interest, item.volume, item.message, 1, 'new', now, now).run();
     return json({ id, status: 'new', createdAt: now }, 201);
   }
+
+  if (!user) return json({ error: 'Sign in to continue.' }, 401);
+  if (adminRoute && user.role !== 'admin') return json({ error: 'Administrator access is required.' }, 403);
 
   if (adminRoute && request.method === 'PATCH') {
     const id = path.slice('/api/admin/enquiries/'.length);
