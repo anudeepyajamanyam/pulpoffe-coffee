@@ -364,6 +364,7 @@ const inr = v => new Intl.NumberFormat('en-IN', { style: 'currency', currency: '
 const priceText = p => [p.pack, p.price == null ? 'Price on enquiry' : inr(p.price)].filter(Boolean).join(' · ');
 const storageKey = 'pulpoffe-basket-v1';
 let basket = {};
+let shopCopy = { gstLabel: '5% GST incl.' };
 
 async function loadProducts() {
   try {
@@ -378,10 +379,25 @@ async function loadProducts() {
 
   list = OFFICIAL_PRODUCTS;
   try {
-    const [prodRes, cfgRes] = await Promise.all([
+    const [prodRes, cfgRes, scRes] = await Promise.all([
       fetch('/api/products').catch(() => null),
-      fetch('/api/store-config').catch(() => null)
+      fetch('/api/store-config').catch(() => null),
+      fetch('/api/site-content').catch(() => null)
     ]);
+    if (scRes && scRes.ok) {
+      const sc = await scRes.json().catch(() => null);
+      if (sc) {
+        if (sc.shopBackText && $('#shop-back-link')) $('#shop-back-link').textContent = sc.shopBackText;
+        if (sc.shopFilterAll && document.querySelector('[data-shop-filter="all"]')) document.querySelector('[data-shop-filter="all"]').textContent = sc.shopFilterAll;
+        if (sc.shopFilterGold && document.querySelector('[data-shop-filter="gold"]')) document.querySelector('[data-shop-filter="gold"]').textContent = sc.shopFilterGold;
+        if (sc.shopFilterSilver && document.querySelector('[data-shop-filter="silver"]')) document.querySelector('[data-shop-filter="silver"]').textContent = sc.shopFilterSilver;
+        if (sc.shopFilterDiamond && document.querySelector('[data-shop-filter="diamond"]')) document.querySelector('[data-shop-filter="diamond"]').textContent = sc.shopFilterDiamond;
+        if (sc.shopSearchLabel && $('#shop-search-label')) $('#shop-search-label').textContent = sc.shopSearchLabel;
+        if (sc.shopSearchPlaceholder && $('#product-search')) $('#product-search').placeholder = sc.shopSearchPlaceholder;
+        if (sc.shopCollectionNote && $('#shop-collection-note')) $('#shop-collection-note').textContent = sc.shopCollectionNote;
+        if (sc.shopGstLabel) shopCopy.gstLabel = sc.shopGstLabel;
+      }
+    }
     if (cfgRes && cfgRes.ok) {
       const cfg = await cfgRes.json().catch(() => null);
       if (cfg && Number.isFinite(Number(cfg.freeShippingThreshold))) {
@@ -392,7 +408,7 @@ async function loadProducts() {
       }
     }
     const res = prodRes;
-    if (res.ok) {
+    if (res && res.ok) {
       const data = await res.json();
       if (Array.isArray(data?.products) && data.products.length > 0) {
         const rangeLabels = {
@@ -407,29 +423,50 @@ async function loadProducts() {
         list = data.products.map(dbp => {
           const base = OFFICIAL_PRODUCTS.find(x => x.id === dbp.id);
           const basePrice = Number(dbp.price) || base?.price || 240;
-          let prices = base?.prices ? { ...base.prices } : null;
-          if (!prices || (base && base.price !== basePrice)) {
-            prices = {
-              '100g': basePrice,
-              '200g': Math.round(basePrice * 2),
-              '250g': Math.round(basePrice * 2.5),
-              '500g': Math.round(basePrice * 5)
-            };
-          }
+          const computedPrices = (base && base.price === basePrice && base.prices)
+            ? { ...base.prices }
+            : {
+                '100g': basePrice,
+                '200g': Math.round(basePrice * 2),
+                '250g': Math.round(basePrice * 2.5),
+                '500g': Math.round(basePrice * 5)
+              };
+          const dbPrices = (dbp.prices && typeof dbp.prices === 'object') ? dbp.prices : {};
+          const prices = {
+            '100g': Number(dbPrices['100g']) || basePrice,
+            '200g': Number(dbPrices['200g']) || computedPrices['200g'],
+            '250g': Number(dbPrices['250g']) || computedPrices['250g'],
+            '500g': Number(dbPrices['500g']) || computedPrices['500g']
+          };
           return {
             ...(base || {}),
             id: dbp.id,
             name: dbp.name || base?.name || 'Coffee',
             group: dbp.group || base?.group || 'gold',
             tier: (dbp.group || base?.group || 'gold').replace(/^./, c => c.toUpperCase()),
-            range: base?.range || rangeLabels[dbp.group] || 'Kodagu Estate',
-            processing: base?.processing || 'Estate Crafted',
+            range: dbp.range || base?.range || rangeLabels[dbp.group] || 'Kodagu Estate',
+            processing: dbp.processing || base?.processing || 'Estate Crafted',
+            origin: dbp.origin || base?.origin || 'Kodagu, Karnataka',
+            rating: dbp.rating != null && dbp.rating !== '' ? Number(dbp.rating) : (base?.rating || 4.8),
+            featured: typeof dbp.featured === 'boolean' ? dbp.featured : Boolean(base?.featured),
+            visible: typeof dbp.visible === 'boolean' ? dbp.visible : true,
             note: dbp.note || base?.note || '',
-            description: dbp.note || base?.description || '',
+            description: dbp.description || base?.description || dbp.note || '',
             pack: dbp.pack || base?.pack || '100g pouch',
-            price: basePrice,
+            price: prices['100g'],
             prices,
-            flavorNotes: base?.flavorNotes || ['Single-Origin', 'Kodagu Estate'],
+            flavorNotes: Array.isArray(dbp.flavorNotes) && dbp.flavorNotes.length
+              ? dbp.flavorNotes
+              : (base?.flavorNotes || ['Single-Origin', 'Kodagu Estate']),
+            acidity: dbp.acidity != null && dbp.acidity !== '' ? Number(dbp.acidity) : (base?.acidity ?? 60),
+            body: dbp.body != null && dbp.body !== '' ? Number(dbp.body) : (base?.body ?? 75),
+            aroma: dbp.aroma != null && dbp.aroma !== '' ? Number(dbp.aroma) : (base?.aroma ?? 85),
+            sweetness: dbp.sweetness != null && dbp.sweetness !== '' ? Number(dbp.sweetness) : (base?.sweetness ?? 75),
+            waterTemp: dbp.waterTemp || base?.waterTemp || '90°C',
+            ratio: dbp.ratio || base?.ratio || '1.5 tsp / 150ml',
+            steepTime: dbp.steepTime || base?.steepTime || 'Instant dissolution',
+            servingSuggestion: dbp.servingSuggestion || base?.servingSuggestion || '',
+            taxNote: dbp.taxNote || base?.taxNote || '',
             image: dbp.image || base?.image || 'media/products/gold-caramel.webp',
             images: Array.isArray(dbp.images) && dbp.images.length ? dbp.images : [dbp.image || base?.image || 'media/products/gold-caramel.webp']
           };
@@ -1227,6 +1264,7 @@ if ($('#product-grid')) {
     });
 
     const selected = list.filter(p => {
+      if (p.visible === false) return false;
       const matchesGroup = (group === 'all' || p.group === group);
       const searchTarget = `${p.name} ${p.range} ${p.note} ${p.description} ${(p.flavorNotes || []).join(' ')}`.toLowerCase();
       const matchesSearch = searchTarget.includes(term);
@@ -1454,7 +1492,7 @@ if ($('#product-grid')) {
       
       const taxTag = document.createElement('span');
       taxTag.style.cssText = 'font-size:0.75rem;color:var(--muted)';
-      taxTag.textContent = '5% GST incl.';
+      taxTag.textContent = p.taxNote || shopCopy.gstLabel || '5% GST incl.';
       priceRow.append(priceVal, taxTag);
 
       updateCardAction();

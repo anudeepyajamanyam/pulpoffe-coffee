@@ -101,12 +101,72 @@
   }
   initGallery(product.images);
 
+  function renderProductDetails() {
+    document.title = `${product.name} (${product.range}) — Pulpoffe Coffee`;
+    $('#page-title').textContent = `${product.name} — Pulpoffe Kodagu Coffee`;
+    $('#crumb-range').textContent = (product.range || 'Coffee').split('·')[0].trim();
+    $('#crumb-name').textContent = product.name;
+    $('#p-badge').textContent = product.range || '';
+    $('#p-origin').textContent = product.origin || 'Kodagu, Karnataka';
+    $('#p-rating').textContent = `★ ${product.rating || '4.8'} / 5.0`;
+    $('#p-collection-tag').textContent = product.range || '';
+    $('#p-title').textContent = product.name;
+    $('#p-desc').textContent = product.description || product.note || '';
+
+    const flavorHost = $('#p-flavor-tags');
+    if (flavorHost) {
+      flavorHost.replaceChildren();
+      (product.flavorNotes || []).forEach(f => {
+        const tag = document.createElement('span');
+        tag.className = 'flavor-tag';
+        tag.style.cssText = 'background:var(--alt);color:var(--ink);border:1px solid var(--line);font-size:0.8rem;padding:4px 10px;border-radius:14px;font-weight:500';
+        tag.textContent = f;
+        flavorHost.append(tag);
+      });
+    }
+
+    const setMeter = (id, valId, val) => {
+      const v = val != null ? val : 50;
+      const bar = $(`#meter-${id}`);
+      const lbl = $(`#val-${valId}`);
+      if (bar) bar.style.width = `${v}%`;
+      if (lbl) lbl.textContent = `${v}/100`;
+    };
+    setMeter('acidity', 'acidity', product.acidity);
+    setMeter('body', 'body', product.body);
+    setMeter('aroma', 'aroma', product.aroma);
+    setMeter('sweetness', 'sweetness', product.sweetness);
+
+    if ($('#p-temp')) $('#p-temp').textContent = product.waterTemp || '90°C';
+    if ($('#p-ratio')) $('#p-ratio').textContent = product.ratio || '1.5 tsp / 150ml';
+    if ($('#p-pairing')) $('#p-pairing').textContent = product.servingSuggestion || 'Best paired with warm oat milk or served black over ice.';
+  }
+
   // Sync live DB product edits & multi-images from /api/products
   fetch('/api/products').then(r => r.ok ? r.json() : null).then(data => {
-    const dbp = data?.products?.find(x => x.id === product.id);
+    const dbp = data?.products?.find(x => x.id === productId);
     if (!dbp) return;
-    if (dbp.name) { product.name = dbp.name; $('#p-title').textContent = dbp.name; $('#crumb-name').textContent = dbp.name; }
-    if (dbp.note) { product.description = dbp.note; $('#p-desc').textContent = dbp.note; }
+    const basePrice = Number(dbp.price) || product.price || 240;
+    const fallbackPrices = (product.price === basePrice && product.prices)
+      ? { ...product.prices }
+      : { '100g': basePrice, '200g': Math.round(basePrice * 2), '250g': Math.round(basePrice * 2.5), '500g': Math.round(basePrice * 5) };
+    const dbPrices = (dbp.prices && typeof dbp.prices === 'object') ? dbp.prices : {};
+    product = {
+      ...product,
+      ...dbp,
+      id: dbp.id,
+      range: dbp.range || product.range || ((dbp.group || 'gold').replace(/^./, c => c.toUpperCase()) + ' Range'),
+      description: dbp.description || dbp.note || product.description || '',
+      flavorNotes: Array.isArray(dbp.flavorNotes) && dbp.flavorNotes.length ? dbp.flavorNotes : (product.flavorNotes || []),
+      prices: {
+        '100g': Number(dbPrices['100g']) || basePrice,
+        '200g': Number(dbPrices['200g']) || fallbackPrices['200g'],
+        '250g': Number(dbPrices['250g']) || fallbackPrices['250g'],
+        '500g': Number(dbPrices['500g']) || fallbackPrices['500g']
+      }
+    };
+    renderProductDetails();
+    updatePriceDisplay();
     if (Array.isArray(dbp.images) && dbp.images.length) {
       product.images = dbp.images;
       product.image = dbp.images[0];
@@ -114,39 +174,8 @@
     }
   }).catch(() => {});
 
-  // Populate Info
-  $('#p-collection-tag').textContent = product.range;
-  $('#p-title').textContent = product.name;
-  $('#p-desc').textContent = product.description || product.note || '';
-
-  // Flavor pills
-  const flavorHost = $('#p-flavor-tags');
-  flavorHost.replaceChildren();
-  (product.flavorNotes || []).forEach(f => {
-    const tag = document.createElement('span');
-    tag.className = 'flavor-tag';
-    tag.style.cssText = 'background:var(--alt);color:var(--ink);border:1px solid var(--line);font-size:0.8rem;padding:4px 10px;border-radius:14px;font-weight:500';
-    tag.textContent = f;
-    flavorHost.append(tag);
-  });
-
-  // Sensory Meters
-  const setMeter = (id, valId, val) => {
-    const v = val || 50;
-    const bar = $(`#meter-${id}`);
-    const lbl = $(`#val-${valId}`);
-    if (bar) bar.style.width = `${v}%`;
-    if (lbl) lbl.textContent = `${v}/100`;
-  };
-  setMeter('acidity', 'acidity', product.acidity);
-  setMeter('body', 'body', product.body);
-  setMeter('aroma', 'aroma', product.aroma);
-  setMeter('sweetness', 'sweetness', product.sweetness);
-
-  // Brewing Ritual
-  if ($('#p-temp')) $('#p-temp').textContent = product.waterTemp || '90°C';
-  if ($('#p-ratio')) $('#p-ratio').textContent = product.ratio || '1.5 tsp / 150ml';
-  if ($('#p-pairing')) $('#p-pairing').textContent = product.servingSuggestion || 'Best paired with warm oat milk or served black over ice.';
+  // Initial population before async sync
+  renderProductDetails();
 
   // Pack selector & Price
   const packRow = $('#p-pack-row');

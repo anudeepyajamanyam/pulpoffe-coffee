@@ -125,13 +125,77 @@ function validateEnquiry(value) {
 }
 
 const groups = ['gold','silver','diamond','instant','flavoured','fermented','roasted'];
+const SOCIAL_KEYS = new Set(['instagram', 'facebook', 'linkedin', 'youtube']);
+const REQUIRED_SITE_KEYS = new Set(['headline', 'intro', 'storyTitle', 'story']);
 const siteDefaults = {
   headline:'Rooted in earth.\nCrafted for\nyour cup.',
   intro:'Good coffee begins long before the first sip. Discover a world of flavour, from our roots to your ritual.',
   storyTitle:'Every great cup has deep roots.',
   story:'Ours begin in Kodagu, Karnataka. A place where coffee is part of the landscape, the livelihood, and the everyday.',
-  instagram:'', facebook:'', linkedin:'', youtube:''
+  instagram:'', facebook:'', linkedin:'', youtube:'',
+  shopBackText:'← Back to home',
+  shopFilterAll:'All coffees',
+  shopFilterGold:'Gold (Flavoured)',
+  shopFilterSilver:'Silver (Filter & Pure)',
+  shopFilterDiamond:'Diamond (Single-Estate)',
+  shopSearchLabel:'Search coffees',
+  shopSearchPlaceholder:'Try choco orange, freeze dried or pure...',
+  shopCollectionNote:'All coffees 100% sourced from Kodagu, Karnataka. Hand-packed in sealed aroma-lock pouches and jars.',
+  shopGstLabel:'5% GST incl.'
 };
+
+function sanitizeProductDetails(value, basePrice) {
+  const d = {};
+  const str = (k, max) => {
+    if (typeof value[k] !== 'string') return null;
+    const t = value[k].trim();
+    if (t.length > max) return { error: `Field "${k}" must be under ${max} characters.` };
+    return { val: t };
+  };
+  for (const [key, max] of [
+    ['range', 80], ['processing', 50], ['origin', 100], ['description', 1500],
+    ['waterTemp', 40], ['ratio', 60], ['steepTime', 60], ['servingSuggestion', 300], ['taxNote', 40]
+  ]) {
+    const res = str(key, max);
+    if (res?.error) return res;
+    if (res && res.val) d[key] = res.val;
+  }
+  if (Array.isArray(value.flavorNotes)) {
+    d.flavorNotes = value.flavorNotes
+      .map(x => typeof x === 'string' ? x.trim() : '')
+      .filter(Boolean)
+      .slice(0, 8)
+      .map(x => x.slice(0, 40));
+  }
+  if (value.rating !== undefined && value.rating !== null && value.rating !== '') {
+    const r = Number(value.rating);
+    if (!Number.isFinite(r) || r < 1 || r > 5) return { error: 'Rating must be between 1.0 and 5.0.' };
+    d.rating = Math.round(r * 10) / 10;
+  }
+  for (const metric of ['acidity', 'body', 'aroma', 'sweetness']) {
+    if (value[metric] !== undefined && value[metric] !== null && value[metric] !== '') {
+      const m = Number(value[metric]);
+      if (!Number.isFinite(m) || m < 0 || m > 100) return { error: `Sensory metric "${metric}" must be between 0 and 100.` };
+      d[metric] = Math.round(m);
+    }
+  }
+  if (value.prices && typeof value.prices === 'object' && !Array.isArray(value.prices)) {
+    const cleanPrices = {};
+    for (const size of ['100g', '200g', '250g', '500g']) {
+      const rawP = size === '100g' && basePrice != null ? (value.prices['100g'] ?? basePrice) : value.prices[size];
+      if (rawP === undefined || rawP === null || rawP === '') continue;
+      const n = Number(rawP);
+      if (!Number.isFinite(n) || n <= 0 || n > 10000000 || Math.abs(n * 100 - Math.round(n * 100)) > 0.00001) {
+        return { error: `Enter a valid INR price for ${size}.` };
+      }
+      cleanPrices[size] = n;
+    }
+    if (Object.keys(cleanPrices).length) d.prices = cleanPrices;
+  }
+  if (typeof value.featured === 'boolean') d.featured = value.featured;
+  if (typeof value.visible === 'boolean') d.visible = value.visible;
+  return { details: d };
+}
 
 async function management(request, env, path, user) {
   const db = env.DB;
@@ -142,12 +206,16 @@ async function management(request, env, path, user) {
   }
   if (request.method === 'GET') {
     if (path === '/api/products') {
-      const rows = await db.prepare('SELECT id, category AS "group", name, note, pack, price, image, images_json FROM products ORDER BY rowid').all();
+      const rows = await db.prepare('SELECT id, category AS "group", name, note, pack, price, image, images_json, details_json FROM products ORDER BY rowid').all();
       const products = (rows.results || []).map(row => {
         let images = [];
         try { images = JSON.parse(row.images_json || '[]'); } catch {}
         if (!Array.isArray(images) || !images.length) images = row.image ? [row.image] : [];
+        let details = {};
+        try { details = JSON.parse(row.details_json || '{}'); } catch {}
+        if (!details || typeof details !== 'object' || Array.isArray(details)) details = {};
         return {
+          ...details,
           id: row.id,
           group: row.group,
           name: row.name,
@@ -227,23 +295,31 @@ async function management(request, env, path, user) {
     image = typeof image === 'string' ? image : '';
     const imagesJson = JSON.stringify(images);
 
-    const fields=[group,name.trim(),note.trim(),pack.trim(),price,image,imagesJson];
+    const detailsRes = sanitizeProductDetails(value, price);
+    if (detailsRes.error) return json({ error: detailsRes.error }, 400);
+    const detailsJson = JSON.stringify(detailsRes.details);
+
+    const fields=[group,name.trim(),note.trim(),pack.trim(),price,image,imagesJson,detailsJson];
     if (id) {
-      const result=await db.prepare('UPDATE products SET category=?,name=?,note=?,pack=?,price=?,image=?,images_json=? WHERE id=?').bind(...fields,id).run();
-      return result.meta.changes ? json({id, images}) : json({error:'Product no longer exists.'},404);
+      const result=await db.prepare('UPDATE products SET category=?,name=?,note=?,pack=?,price=?,image=?,images_json=?,details_json=? WHERE id=?').bind(...fields,id).run();
+      return result.meta.changes ? json({id, images, ...detailsRes.details}) : json({error:'Product no longer exists.'},404);
     }
     const newId=crypto.randomUUID();
-    await db.prepare('INSERT INTO products(category,name,note,pack,price,image,images_json,id) VALUES(?,?,?,?,?,?,?,?)').bind(...fields,newId).run();
-    return json({id:newId, images},201);
+    await db.prepare('INSERT INTO products(category,name,note,pack,price,image,images_json,details_json,id) VALUES(?,?,?,?,?,?,?,?,?)').bind(...fields,newId).run();
+    return json({id:newId, images, ...detailsRes.details},201);
   }
   if (path==='/api/admin/site-content' && request.method==='PUT') {
-    const copy={};
+    const existingRow = await db.prepare("SELECT value FROM site_settings WHERE key='content'").first();
+    let prev = {};
+    try { prev = existingRow?.value ? JSON.parse(existingRow.value) : {}; } catch {}
+    const copy={ ...siteDefaults, ...prev };
     for (const key of Object.keys(siteDefaults)) {
+      if (!(key in value)) continue;
       const field=value[key];
       if(typeof field!=='string'||field.length>1200) return json({error:'Check the website content fields.'},400);
       copy[key]=field.trim();
-      if(siteDefaults[key] && !copy[key]) return json({error:'Homepage text is required.'},400);
-      if(!siteDefaults[key] && copy[key]) {
+      if(REQUIRED_SITE_KEYS.has(key) && !copy[key]) return json({error:'Homepage text is required.'},400);
+      if(SOCIAL_KEYS.has(key) && copy[key]) {
         try { if(new URL(copy[key]).protocol!=='https:') throw Error(); }
         catch { return json({error:'Use a complete HTTPS address for social profiles.'},400); }
       }
@@ -258,6 +334,7 @@ async function ensureTables(db) {
   if (!db?.prepare) return;
   try {
     try { await db.prepare("ALTER TABLE products ADD COLUMN images_json TEXT NOT NULL DEFAULT '[]'").run(); } catch {}
+    try { await db.prepare("ALTER TABLE products ADD COLUMN details_json TEXT NOT NULL DEFAULT '{}'").run(); } catch {}
     await db.prepare(`CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY NOT NULL,
       name TEXT NOT NULL,
@@ -431,11 +508,16 @@ async function resolveServerOrderItems(db, rawItems) {
     const catEntry = CATALOG_PRICES[baseId];
     let dbProd = null;
     if (db?.prepare) {
-      dbProd = await db.prepare('SELECT id, name, price FROM products WHERE id = ?').bind(baseId).first();
+      dbProd = await db.prepare('SELECT id, name, price, details_json FROM products WHERE id = ?').bind(baseId).first();
     }
     if (dbProd && Number.isFinite(Number(dbProd.price)) && Number(dbProd.price) > 0) {
+      let details = null;
+      try { details = dbProd.details_json ? JSON.parse(dbProd.details_json) : null; } catch {}
+      const customPackPrice = Number(details?.prices?.[packSize]);
       const basePrice = Number(dbProd.price);
-      if (catEntry && catEntry.prices['100g'] === basePrice && catEntry.prices[packSize]) {
+      if (Number.isFinite(customPackPrice) && customPackPrice > 0) {
+        unitPriceInr = customPackPrice;
+      } else if (catEntry && catEntry.prices['100g'] === basePrice && catEntry.prices[packSize]) {
         unitPriceInr = catEntry.prices[packSize];
       } else {
         const mult = { '100g': 1, '200g': 2, '250g': 2.5, '500g': 5 }[packSize] || 1;
