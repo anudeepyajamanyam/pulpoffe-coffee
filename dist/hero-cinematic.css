@@ -9,14 +9,15 @@
 
 /* ── Light-Mode Page Base ── */
 body.home-hero-light {
-  height: 100vh;
+  min-height: 100vh;
   margin: 0;
   padding: 0;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  background: #140D08 !important;
-  color: #F5F5F5 !important;
+  background: #FAF8F5 !important;
+  color: var(--ink) !important;
   font-family: var(--body);
 }
 
@@ -132,13 +133,122 @@ body.home-hero-light header .bk b {
 
 /* ── Hero Section (Single Screen) ── */
 .hero-stage-container {
-  flex: 1;
+  min-height: calc(100vh - 104px);
+  flex-shrink: 0;
   position: relative;
   width: 100%;
   display: flex;
   align-items: stretch;
   overflow: hidden;
   background-color: #120C09;
+}
+
+/* ── Editorial Story Sections Below First Page ── */
+.home-editorial-section {
+  background: #FAF8F5 !important;
+  color: var(--ink) !important;
+  padding: clamp(56px, 7.5vw, 96px) 0 !important;
+  border-top: 1px solid rgba(61, 43, 31, 0.08);
+  min-height: 76vh;
+  display: flex;
+  align-items: center;
+}
+.home-editorial-section.alt {
+  background: #F2EADF !important;
+}
+.home-editorial-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(28px, 5vw, 64px);
+  align-items: center;
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+.home-editorial-section.alt .home-editorial-split {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+.home-editorial-media {
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1C130E;
+  box-shadow: 0 18px 42px rgba(61, 43, 31, 0.14);
+  aspect-ratio: 4 / 3;
+}
+.home-editorial-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.home-editorial-copy {
+  min-width: 0;
+}
+.home-editorial-kicker {
+  display: inline-block;
+  font-family: var(--body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8A6A36;
+  margin-bottom: 10px;
+}
+.home-editorial-title {
+  font-family: var(--disp) !important;
+  font-size: clamp(1.85rem, 3.3vw, 2.75rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.12 !important;
+  color: #241811 !important;
+  letter-spacing: 0.01em !important;
+  margin: 0 0 14px !important;
+}
+.home-editorial-lead {
+  font-family: var(--disp);
+  font-size: clamp(1.18rem, 1.8vw, 1.42rem);
+  font-weight: 600;
+  font-style: italic;
+  color: #6B4E23;
+  margin: 0 0 18px;
+  line-height: 1.4;
+}
+.home-editorial-body {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  font-family: var(--body);
+  font-size: 1rem;
+  line-height: 1.72;
+  color: #4A382B;
+  margin: 0;
+}
+.home-editorial-body p {
+  margin: 0;
+  max-width: 58ch;
+}
+.home-editorial-cta {
+  margin-top: 26px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+@media (max-width: 860px) {
+  .home-editorial-section {
+    min-height: auto;
+    padding: 44px 0 !important;
+  }
+  .home-editorial-split,
+  .home-editorial-section.alt .home-editorial-split {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 0 18px;
+  }
+  .home-editorial-section.alt .home-editorial-media {
+    order: -1;
+  }
 }
 
 /* Continuous Rotating Turntable Video */
