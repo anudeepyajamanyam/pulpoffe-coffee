@@ -1,16 +1,17 @@
 {
-    "name":  "pulpoffe-site",
-    "private":  true,
-    "type":  "module",
-    "scripts":  {
-                    "build":  "node scripts/build-worker.mjs && node scripts/build-render.mjs",
-                    "preview":  "node scripts/local-preview.mjs",
-                    "start":  "node --experimental-sqlite server.mjs"
-                },
-    "devDependencies":  {
-                            "sharp":  "^0.35.5"
-                        },
+    "name": "pulpoffe-site",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "node scripts/build-worker.mjs && node scripts/build-render.mjs",
+        "preview": "node scripts/local-preview.mjs",
+        "start": "node --experimental-sqlite server.mjs"
+    },
+    "devDependencies": {
+        "sharp": "^0.35.5"
+    },
     "dependencies": {
+        "mysql2": "^3.26.1",
         "nodemailer": "^10.6.3"
     }
 }

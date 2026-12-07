@@ -258,6 +258,7 @@ function sanitizeProductDetails(value, basePrice) {
 
 async function management(request, env, path, user) {
   const db = env.DB;
+  const productDb = env.PRODUCT_DB || db;
   if (!db?.prepare) return json({error:'The store is temporarily unavailable.'},503);
   if (path.startsWith('/api/admin/')) {
     if (!user) return json({error:'Sign in to continue.'},401);
@@ -265,7 +266,7 @@ async function management(request, env, path, user) {
   }
   if (request.method === 'GET') {
     if (path === '/api/products') {
-      const rows = await db.prepare('SELECT id, category AS "group", name, note, pack, price, image, images_json, details_json FROM products ORDER BY rowid').all();
+      const rows = await productDb.prepare('SELECT id, category AS `group`, name, note, pack, price, image, images_json, details_json FROM products ORDER BY rowid').all();
       const products = (rows.results || []).map(row => {
         let images = [];
         try { images = JSON.parse(row.images_json || '[]'); } catch {}
@@ -301,7 +302,7 @@ async function management(request, env, path, user) {
   const productPath = /^\/api\/admin\/products(?:\/([\w-]+))?$/.exec(path);
   const id = productPath?.[1];
   if (id && request.method === 'DELETE') {
-    const result = await db.prepare('DELETE FROM products WHERE id=?').bind(id).run();
+    const result = await productDb.prepare('DELETE FROM products WHERE id=?').bind(id).run();
     return result.meta.changes ? json({removed:true}) : json({error:'Product no longer exists.'},404);
   }
   const payload = await readBody(request, 900000);
@@ -341,7 +342,7 @@ async function management(request, env, path, user) {
     }
     let image = value.image;
     if (image === undefined && id && !images.length) {
-      const existing = await db.prepare('SELECT image, images_json FROM products WHERE id=?').bind(id).first();
+      const existing = await productDb.prepare('SELECT image, images_json FROM products WHERE id=?').bind(id).first();
       image = existing?.image || '';
       try { const exImgs = JSON.parse(existing?.images_json || '[]'); if (Array.isArray(exImgs) && exImgs.length) images = exImgs; } catch {}
     } else if (image !== undefined) {
@@ -360,11 +361,11 @@ async function management(request, env, path, user) {
 
     const fields=[group,name.trim(),note.trim(),pack.trim(),price,image,imagesJson,detailsJson];
     if (id) {
-      const result=await db.prepare('UPDATE products SET category=?,name=?,note=?,pack=?,price=?,image=?,images_json=?,details_json=? WHERE id=?').bind(...fields,id).run();
+      const result=await productDb.prepare('UPDATE products SET category=?,name=?,note=?,pack=?,price=?,image=?,images_json=?,details_json=? WHERE id=?').bind(...fields,id).run();
       return result.meta.changes ? json({id, images, ...detailsRes.details}) : json({error:'Product no longer exists.'},404);
     }
     const newId=crypto.randomUUID();
-    await db.prepare('INSERT INTO products(category,name,note,pack,price,image,images_json,details_json,id) VALUES(?,?,?,?,?,?,?,?,?)').bind(...fields,newId).run();
+    await productDb.prepare('INSERT INTO products(category,name,note,pack,price,image,images_json,details_json,id) VALUES(?,?,?,?,?,?,?,?,?)').bind(...fields,newId).run();
     return json({id:newId, images, ...detailsRes.details},201);
   }
   if (path==='/api/admin/site-content' && request.method==='PUT') {
@@ -898,7 +899,7 @@ async function api(request, env, path) {
     if (!isCheckoutText(city, 2, 100) || !/\p{L}/u.test(city)) return json({ field: 'city', error: 'Enter a valid city or district.' }, 400);
     if (!isCheckoutText(state, 2, 80) || !/\p{L}/u.test(state)) return json({ field: 'state', error: 'Enter a valid state or union territory.' }, 400);
 
-    const priced = await resolveServerOrderItems(env.DB, body.items);
+    const priced = await resolveServerOrderItems(env.PRODUCT_DB || env.DB, body.items);
     if (priced.error) return json({ error: priced.error }, 400);
 
     const orderId = 'PLF-' + Math.floor(100000 + Math.random() * 900000);
