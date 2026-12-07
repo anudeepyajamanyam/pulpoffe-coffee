@@ -858,9 +858,100 @@ if (isAdmin) {
   let requests = [];
   let orders = [];
   let products = [];
+  let collections = [
+    { id: 'gold', label: 'Gold (Flavoured)' },
+    { id: 'silver', label: 'Silver (Filter & Pure)' },
+    { id: 'diamond', label: 'Diamond (Single-Estate)' }
+  ];
   let paymentEvents = [];
   let orderSummary = { totalOrders: 0, totalRevenue: 0, paidCount: 0, createdCount: 0, failedCount: 0, pendingFulfillmentCount: 0, avgOrderValue: 0, topProducts: [] };
   let activeTab = 'orders';
+
+  function syncCollectionSelects() {
+    const filterSel = $('#admin-product-filter');
+    if (filterSel) {
+      const prev = filterSel.value || 'all';
+      filterSel.replaceChildren();
+      const allOpt = document.createElement('option');
+      allOpt.value = 'all';
+      allOpt.textContent = 'All Collections';
+      filterSel.append(allOpt);
+      for (const c of collections) {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = c.label;
+        filterSel.append(opt);
+      }
+      filterSel.value = collections.some(c => c.id === prev) ? prev : 'all';
+    }
+    const groupSel = $('#prod-group');
+    if (groupSel) {
+      const prevG = groupSel.value;
+      groupSel.replaceChildren();
+      for (const c of collections) {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = c.label;
+        groupSel.append(opt);
+      }
+      if (collections.some(c => c.id === prevG)) groupSel.value = prevG;
+    }
+  }
+
+  function renderCollectionsPanel() {
+    const host = $('#admin-collections-list');
+    if (!host) return;
+    host.replaceChildren();
+    collections.forEach((col, idx) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px';
+
+      const idTag = document.createElement('code');
+      idTag.style.cssText = 'font-size:0.75rem;background:var(--alt);padding:3px 8px;border-radius:6px;color:var(--muted);min-width:84px;text-align:center';
+      idTag.textContent = col.id;
+
+      const labelInput = document.createElement('input');
+      labelInput.type = 'text';
+      labelInput.value = col.label;
+      labelInput.maxLength = 60;
+      labelInput.placeholder = 'Collection display name';
+      labelInput.style.cssText = 'flex:1;min-width:190px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:0.86rem';
+      labelInput.addEventListener('input', () => {
+        collections[idx].label = labelInput.value;
+      });
+
+      row.append(idTag, labelInput);
+
+      if (collections.length > 1) {
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'btn s';
+        rmBtn.style.cssText = 'min-height:30px;padding:0 10px;font-size:0.76rem;color:#c0392b;border-color:rgba(192,57,43,0.35)';
+        rmBtn.textContent = 'Remove';
+        rmBtn.addEventListener('click', () => {
+          const inUse = products.some(p => p.group === col.id);
+          if (inUse && !confirm(`"${col.label}" still has coffees assigned. Confirm removing this collection tab?`)) return;
+          collections.splice(idx, 1);
+          renderCollectionsPanel();
+        });
+        row.append(rmBtn);
+      }
+      host.append(row);
+    });
+  }
+
+  function updateDiscountPreview() {
+    const prev = $('#prod-discount-preview');
+    if (!prev) return;
+    const base = Number($('#prod-price')?.value);
+    const dp = Number($('#prod-discount')?.value);
+    if (Number.isFinite(base) && base > 0 && Number.isFinite(dp) && dp > 0 && dp <= 90) {
+      const sale = Math.max(1, Math.round(base * (100 - dp) / 100));
+      prev.textContent = `Discount preview (100g): ₹${base} crossed out → ₹${sale} (${Math.round(dp)}% OFF badge on image)`;
+    } else {
+      prev.textContent = '';
+    }
+  }
 
   function updateKPIs() {
     if ($('#kpi-revenue')) $('#kpi-revenue').textContent = '₹' + Number(orderSummary.totalRevenue || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
@@ -939,10 +1030,11 @@ if (isAdmin) {
     const basePrice = m && m.price != null ? Number(m.price) : '';
     const prices = m?.prices || {};
 
+    syncCollectionSelects();
     $('#admin-product-form-title').textContent = m ? `Edit Coffee: ${m.name}` : 'Add New Coffee';
     $('#prod-edit-id').value = m ? m.id : '';
     $('#prod-name').value = m ? m.name : '';
-    $('#prod-group').value = m ? (m.group || 'gold') : 'gold';
+    $('#prod-group').value = m && collections.some(c => c.id === m.group) ? m.group : (collections[0]?.id || 'gold');
     $('#prod-range').value = m ? (m.range || '') : '';
     $('#prod-processing').value = m ? (m.processing || '') : '';
     $('#prod-pack').value = m ? (m.pack || '100g pouch') : '100g pouch';
@@ -954,6 +1046,8 @@ if (isAdmin) {
     $('#prod-price-200').value = prices['200g'] != null ? prices['200g'] : '';
     $('#prod-price-250').value = prices['250g'] != null ? prices['250g'] : '';
     $('#prod-price-500').value = prices['500g'] != null ? prices['500g'] : '';
+    if ($('#prod-discount')) $('#prod-discount').value = m && m.discountPercent ? m.discountPercent : '';
+    updateDiscountPreview();
 
     $('#prod-note').value = m ? (m.note || '') : '';
     $('#prod-description').value = m ? (m.description || m.note || '') : '';
@@ -969,6 +1063,7 @@ if (isAdmin) {
     $('#prod-steep-time').value = m ? (m.steepTime || 'Instant dissolution') : 'Instant dissolution';
     $('#prod-serving').value = m ? (m.servingSuggestion || '') : '';
 
+    if ($('#prod-out-of-stock')) $('#prod-out-of-stock').checked = Boolean(m?.outOfStock);
     if ($('#prod-visible')) $('#prod-visible').checked = m ? (m.visible !== false) : true;
     if ($('#prod-featured')) $('#prod-featured').checked = Boolean(m?.featured);
 
@@ -1024,7 +1119,8 @@ if (isAdmin) {
 
       const tdCol = document.createElement('td');
       tdCol.style.cssText = 'padding:10px';
-      tdCol.innerHTML = `<span style="display:inline-block;padding:3px 9px;border-radius:12px;background:var(--alt);color:var(--ink);font-size:0.74rem;font-weight:600;text-transform:uppercase">${p.group || 'gold'}</span>`;
+      const colLabel = collections.find(c => c.id === p.group)?.label || (p.group || 'gold');
+      tdCol.innerHTML = `<span style="display:inline-block;padding:3px 9px;border-radius:12px;background:var(--alt);color:var(--ink);font-size:0.74rem;font-weight:600">${colLabel}</span>`;
 
       const tdPack = document.createElement('td');
       tdPack.style.cssText = 'padding:10px;color:var(--muted);white-space:nowrap';
@@ -1032,13 +1128,49 @@ if (isAdmin) {
 
       const tdPrice = document.createElement('td');
       tdPrice.style.cssText = 'padding:10px;font-weight:700;color:var(--ink);white-space:nowrap';
-      const p500 = p.prices?.['500g'];
-      tdPrice.textContent = p.price != null ? ('₹' + Number(p.price).toFixed(0) + (p500 ? ` – ₹${Math.round(p500)}` : '')) : 'Enquiry';
+      const dp = Number(p.discountPercent);
+      const mrp = Number(p.price);
+      if (p.price != null && Number.isFinite(dp) && dp > 0 && dp < 100) {
+        const sale = Math.max(1, Math.round(mrp * (100 - dp) / 100));
+        tdPrice.innerHTML = `<span>₹${sale}</span> <s style="color:var(--muted);font-weight:400;font-size:0.78rem">₹${mrp}</s> <span style="display:inline-block;padding:1px 6px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:0.68rem;font-weight:700">${Math.round(dp)}% OFF</span>`;
+      } else {
+        const p500 = p.prices?.['500g'];
+        tdPrice.textContent = p.price != null ? ('₹' + mrp.toFixed(0) + (p500 ? ` – ₹${Math.round(p500)}` : '')) : 'Enquiry';
+      }
 
       const tdStatus = document.createElement('td');
       tdStatus.style.cssText = 'padding:10px;white-space:nowrap';
       const isVisible = p.visible !== false;
-      tdStatus.innerHTML = `<span style="display:inline-block;padding:2px 8px;border-radius:12px;font-size:0.72rem;font-weight:600;background:${isVisible ? '#eef6ec' : '#fbeae9'};color:${isVisible ? '#2e7d32' : '#c0392b'}">${isVisible ? 'Live' : 'Hidden'}</span>`;
+      const isOOS = Boolean(p.outOfStock);
+      const statusBadge = document.createElement('span');
+      statusBadge.style.cssText = `display:inline-block;padding:2px 8px;border-radius:12px;font-size:0.72rem;font-weight:600;margin-right:8px;background:${isOOS ? '#fef3c7' : (isVisible ? '#eef6ec' : '#fbeae9')};color:${isOOS ? '#92400e' : (isVisible ? '#2e7d32' : '#c0392b')}`;
+      statusBadge.textContent = isOOS ? 'Out of Stock' : (isVisible ? 'Live' : 'Hidden');
+
+      const oosToggleWrap = document.createElement('label');
+      oosToggleWrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px;font-size:0.74rem;color:var(--muted);cursor:pointer';
+      const oosChk = document.createElement('input');
+      oosChk.type = 'checkbox';
+      oosChk.checked = isOOS;
+      oosChk.style.cssText = 'width:14px;height:14px;accent-color:#b91c1c;cursor:pointer';
+      oosChk.addEventListener('change', async () => {
+        oosChk.disabled = true;
+        const base = Array.isArray(window.OFFICIAL_PRODUCTS) ? window.OFFICIAL_PRODUCTS.find(x => x.id === p.id) : null;
+        const merged = { ...(base || {}), ...p, outOfStock: oosChk.checked };
+        try {
+          await api('/api/admin/products/' + encodeURIComponent(p.id), { method: 'PUT', body: JSON.stringify(merged) });
+          p.outOfStock = oosChk.checked;
+          render();
+        } catch (err) {
+          alert(err.message || 'Could not update stock status');
+          oosChk.checked = isOOS;
+          oosChk.disabled = false;
+        }
+      });
+      const oosTxt = document.createElement('span');
+      oosTxt.textContent = 'OOS';
+      oosChk.title = 'Toggle Out of Stock';
+      oosToggleWrap.append(oosChk, oosTxt);
+      tdStatus.append(statusBadge, oosToggleWrap);
 
       const tdAct = document.createElement('td');
       tdAct.style.cssText = 'padding:10px 14px;text-align:right;white-space:nowrap';
@@ -1137,11 +1269,13 @@ if (isAdmin) {
     if (!host) return;
     host.replaceChildren();
     if ($('#admin-add-product-btn')) $('#admin-add-product-btn').hidden = activeTab !== 'products';
+    if ($('#admin-manage-collections-btn')) $('#admin-manage-collections-btn').hidden = activeTab !== 'products';
     if ($('#admin-shop-copy-btn')) $('#admin-shop-copy-btn').hidden = activeTab !== 'products';
     if ($('#admin-order-filter')) $('#admin-order-filter').hidden = activeTab !== 'orders';
     if ($('#request-filter')) $('#request-filter').hidden = activeTab !== 'inbox';
     if ($('#admin-product-filter')) $('#admin-product-filter').hidden = activeTab !== 'products';
     if (activeTab !== 'products' && $('#admin-product-form')) $('#admin-product-form').hidden = true;
+    if (activeTab !== 'products' && $('#admin-collections-panel')) $('#admin-collections-panel').hidden = true;
 
     if (activeTab === 'orders') {
       if ($('#admin-section-heading')) $('#admin-section-heading').textContent = 'Customer Orders & Receipts';
@@ -1216,16 +1350,21 @@ if (isAdmin) {
     if (!host) return;
     host.textContent = 'Loading…';
     try {
-      const [ordRes, enqRes, prodRes] = await Promise.all([
+      const [ordRes, enqRes, prodRes, colRes] = await Promise.all([
         api('/api/admin/orders').catch(() => ({ orders: [], paymentEvents: [], summary: {} })),
         api('/api/admin/enquiries').catch(() => ({ enquiries: [] })),
-        api('/api/products').catch(() => ({ products: [] }))
+        api('/api/products').catch(() => ({ products: [] })),
+        api('/api/collections').catch(() => ({ collections: null }))
       ]);
       orders = ordRes.orders || [];
       paymentEvents = ordRes.paymentEvents || [];
       if (ordRes.summary) orderSummary = { ...orderSummary, ...ordRes.summary };
       requests = enqRes.enquiries || [];
       products = prodRes.products || [];
+      if (Array.isArray(colRes?.collections) && colRes.collections.length) {
+        collections = colRes.collections;
+      }
+      syncCollectionSelects();
       render();
     } catch (e) {
       host.textContent = e.message;
@@ -1355,7 +1494,63 @@ if (isAdmin) {
     }
   });
 
-  $('#admin-add-product-btn')?.addEventListener('click', () => openProductForm(null));
+  $('#admin-add-product-btn')?.addEventListener('click', () => {
+    if ($('#admin-collections-panel')) $('#admin-collections-panel').hidden = true;
+    openProductForm(null);
+  });
+  $('#admin-manage-collections-btn')?.addEventListener('click', () => {
+    const panel = $('#admin-collections-panel');
+    if (!panel) return;
+    if ($('#admin-product-form')) $('#admin-product-form').hidden = true;
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) {
+      if ($('#collections-status')) $('#collections-status').textContent = '';
+      renderCollectionsPanel();
+    }
+  });
+  $('#admin-collections-close')?.addEventListener('click', () => {
+    if ($('#admin-collections-panel')) $('#admin-collections-panel').hidden = true;
+  });
+  $('#add-collection-btn')?.addEventListener('click', () => {
+    const inp = $('#new-collection-name');
+    const label = inp?.value.trim();
+    const status = $('#collections-status');
+    if (!label) { if (status) status.textContent = 'Enter a collection name first.'; return; }
+    let baseId = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 34) || 'collection';
+    let cid = baseId;
+    let n = 2;
+    while (collections.some(c => c.id === cid)) {
+      cid = `${baseId}-${n++}`;
+    }
+    collections.push({ id: cid, label });
+    inp.value = '';
+    if (status) status.textContent = `Added "${label}" — click Save Collections to publish.`;
+    renderCollectionsPanel();
+  });
+  $('#save-collections-btn')?.addEventListener('click', async () => {
+    const btn = $('#save-collections-btn');
+    const status = $('#collections-status');
+    if (btn) btn.disabled = true;
+    if (status) status.textContent = 'Saving collections…';
+    try {
+      const payloadCols = collections.map(c => ({ id: c.id, label: String(c.label || '').trim() }));
+      const res = await api('/api/admin/collections', {
+        method: 'PUT',
+        body: JSON.stringify({ collections: payloadCols })
+      });
+      if (Array.isArray(res?.collections)) collections = res.collections;
+      syncCollectionSelects();
+      renderCollectionsPanel();
+      render();
+      if (status) status.textContent = 'Saved & published to Our Coffees!';
+    } catch (err) {
+      if (status) status.textContent = err.message || 'Could not save collections.';
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+  $('#prod-price')?.addEventListener('input', updateDiscountPreview);
+  $('#prod-discount')?.addEventListener('input', updateDiscountPreview);
   $('#admin-shop-copy-btn')?.addEventListener('click', () => {
     document.querySelector('[data-admin-tab="settings"]')?.click();
     $('#sc-shop-back')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1459,6 +1654,8 @@ if (isAdmin) {
         steepTime: $('#prod-steep-time')?.value.trim() || '',
         servingSuggestion: $('#prod-serving')?.value.trim() || '',
         visible: $('#prod-visible') ? $('#prod-visible').checked : true,
+        outOfStock: $('#prod-out-of-stock') ? $('#prod-out-of-stock').checked : false,
+        discountPercent: $('#prod-discount')?.value?.trim() ? Number($('#prod-discount').value) : 0,
         featured: $('#prod-featured') ? $('#prod-featured').checked : false,
         image: formImages[0] || '',
         images: formImages

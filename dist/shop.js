@@ -336,13 +336,25 @@ const OFFICIAL_PRODUCTS = [
   }
 ];
 
+// Helper to compute discounted INR price cleanly
+function getSalePrice(mrp, discountPercent) {
+  const m = Number(mrp);
+  const dp = Number(discountPercent);
+  if (!Number.isFinite(m) || m <= 0) return m;
+  if (Number.isFinite(dp) && dp > 0 && dp < 100) {
+    return Math.max(1, Math.round(m * (100 - dp) / 100));
+  }
+  return m;
+}
+
 // Helper to look up an item or its pack-size variant
 function resolveProduct(id) {
   if (id.includes('__')) {
     const [baseId, size] = id.split('__');
     const base = OFFICIAL_PRODUCTS.find(p => p.id === baseId);
     if (base) {
-      const price = base.prices?.[size] ?? base.price;
+      const mrpPrice = base.prices?.[size] ?? base.price;
+      const price = getSalePrice(mrpPrice, base.discountPercent);
       return {
         ...base,
         id: id,
@@ -350,21 +362,38 @@ function resolveProduct(id) {
         selectedSize: size,
         name: `${base.name} (${size})`,
         pack: `${size} pack`,
-        price: price
+        mrpPrice,
+        price
       };
     }
   }
-  return OFFICIAL_PRODUCTS.find(p => p.id === id) || { name: id, group: 'gold', price: 0, pack: '100g' };
+  const found = OFFICIAL_PRODUCTS.find(p => p.id === id);
+  if (found) {
+    return { ...found, mrpPrice: found.price, price: getSalePrice(found.price, found.discountPercent) };
+  }
+  return { name: id, group: 'gold', price: 0, pack: '100g' };
 }
 
 let list = OFFICIAL_PRODUCTS;
+let liveCollections = [
+  { id: 'gold', label: 'Gold (Flavoured)' },
+  { id: 'silver', label: 'Silver (Filter & Pure)' },
+  { id: 'diamond', label: 'Diamond (Single-Estate)' }
+];
+let renderFilterButtons = () => {};
 let storeConfig = { freeShippingThreshold: 1000, shippingFee: 60 };
 let drawProducts = () => {};
 const inr = v => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(v);
 const priceText = p => [p.pack, p.price == null ? 'Price on enquiry' : inr(p.price)].filter(Boolean).join(' · ');
 const storageKey = 'pulpoffe-basket-v1';
 let basket = {};
-let shopCopy = { gstLabel: '5% GST incl.' };
+let shopCopy = {
+  gstLabel: '5% GST incl.',
+  filterAll: 'All coffees',
+  filterGold: '',
+  filterSilver: '',
+  filterDiamond: ''
+};
 
 async function loadProducts() {
   try {
@@ -379,19 +408,26 @@ async function loadProducts() {
 
   list = OFFICIAL_PRODUCTS;
   try {
-    const [prodRes, cfgRes, scRes] = await Promise.all([
+    const [prodRes, cfgRes, scRes, colRes] = await Promise.all([
       fetch('/api/products').catch(() => null),
       fetch('/api/store-config').catch(() => null),
-      fetch('/api/site-content').catch(() => null)
+      fetch('/api/site-content').catch(() => null),
+      fetch('/api/collections').catch(() => null)
     ]);
+    if (colRes && colRes.ok) {
+      const cd = await colRes.json().catch(() => null);
+      if (Array.isArray(cd?.collections) && cd.collections.length) {
+        liveCollections = cd.collections;
+      }
+    }
     if (scRes && scRes.ok) {
       const sc = await scRes.json().catch(() => null);
       if (sc) {
         if (sc.shopBackText && $('#shop-back-link')) $('#shop-back-link').textContent = sc.shopBackText;
-        if (sc.shopFilterAll && document.querySelector('[data-shop-filter="all"]')) document.querySelector('[data-shop-filter="all"]').textContent = sc.shopFilterAll;
-        if (sc.shopFilterGold && document.querySelector('[data-shop-filter="gold"]')) document.querySelector('[data-shop-filter="gold"]').textContent = sc.shopFilterGold;
-        if (sc.shopFilterSilver && document.querySelector('[data-shop-filter="silver"]')) document.querySelector('[data-shop-filter="silver"]').textContent = sc.shopFilterSilver;
-        if (sc.shopFilterDiamond && document.querySelector('[data-shop-filter="diamond"]')) document.querySelector('[data-shop-filter="diamond"]').textContent = sc.shopFilterDiamond;
+        if (sc.shopFilterAll) shopCopy.filterAll = sc.shopFilterAll;
+        if (sc.shopFilterGold && sc.shopFilterGold !== 'Gold (Flavoured)') shopCopy.filterGold = sc.shopFilterGold;
+        if (sc.shopFilterSilver && sc.shopFilterSilver !== 'Silver (Filter & Pure)') shopCopy.filterSilver = sc.shopFilterSilver;
+        if (sc.shopFilterDiamond && sc.shopFilterDiamond !== 'Diamond (Single-Estate)') shopCopy.filterDiamond = sc.shopFilterDiamond;
         if (sc.shopSearchLabel && $('#shop-search-label')) $('#shop-search-label').textContent = sc.shopSearchLabel;
         if (sc.shopSearchPlaceholder && $('#product-search')) $('#product-search').placeholder = sc.shopSearchPlaceholder;
         if (sc.shopCollectionNote && $('#shop-collection-note')) $('#shop-collection-note').textContent = sc.shopCollectionNote;
@@ -422,6 +458,7 @@ async function loadProducts() {
         };
         list = data.products.map(dbp => {
           const base = OFFICIAL_PRODUCTS.find(x => x.id === dbp.id);
+          const colMatch = liveCollections.find(c => c.id === dbp.group);
           const basePrice = Number(dbp.price) || base?.price || 240;
           const computedPrices = (base && base.price === basePrice && base.prices)
             ? { ...base.prices }
@@ -444,12 +481,14 @@ async function loadProducts() {
             name: dbp.name || base?.name || 'Coffee',
             group: dbp.group || base?.group || 'gold',
             tier: (dbp.group || base?.group || 'gold').replace(/^./, c => c.toUpperCase()),
-            range: dbp.range || base?.range || rangeLabels[dbp.group] || 'Kodagu Estate',
+            range: dbp.range || base?.range || colMatch?.label || rangeLabels[dbp.group] || 'Kodagu Estate',
             processing: dbp.processing || base?.processing || 'Estate Crafted',
             origin: dbp.origin || base?.origin || 'Kodagu, Karnataka',
             rating: dbp.rating != null && dbp.rating !== '' ? Number(dbp.rating) : (base?.rating || 4.8),
             featured: typeof dbp.featured === 'boolean' ? dbp.featured : Boolean(base?.featured),
             visible: typeof dbp.visible === 'boolean' ? dbp.visible : true,
+            outOfStock: Boolean(dbp.outOfStock),
+            discountPercent: Number(dbp.discountPercent) > 0 ? Math.round(Number(dbp.discountPercent)) : 0,
             note: dbp.note || base?.note || '',
             description: dbp.description || base?.description || dbp.note || '',
             pack: dbp.pack || base?.pack || '100g pouch',
@@ -479,6 +518,7 @@ async function loadProducts() {
   } catch {}
 
   persist();
+  renderFilterButtons();
   drawProducts();
   renderBasket();
 }
@@ -1172,8 +1212,16 @@ $('#save-basket')?.addEventListener('click', () => {
     // Pack selector inside modal
     let selectedModalSize = currentSize;
     const updateModalPrice = () => {
-      const price = p.prices?.[selectedModalSize] ?? p.price;
-      if ($('#cupping-price')) $('#cupping-price').textContent = inr(price);
+      const mrp = p.prices?.[selectedModalSize] ?? p.price;
+      const sale = getSalePrice(mrp, p.discountPercent);
+      const priceEl = $('#cupping-price');
+      if (priceEl) {
+        if (p.discountPercent > 0 && sale < mrp) {
+          priceEl.innerHTML = `${inr(sale)} <s class="product-mrp-strike" style="font-size:0.95rem">${inr(mrp)}</s> <span style="font-size:0.75rem;color:#9B2C2C;font-weight:700">${p.discountPercent}% OFF</span>`;
+        } else {
+          priceEl.textContent = inr(sale);
+        }
+      }
       if ($('#cupping-pack-size')) $('#cupping-pack-size').textContent = selectedModalSize;
     };
 
@@ -1198,11 +1246,19 @@ $('#save-basket')?.addEventListener('click', () => {
 
     const addBtn = $('#cupping-add-btn');
     if (addBtn) {
-      addBtn.onclick = () => {
-        const variant = resolveProduct(`${p.id}__${selectedModalSize}`);
-        addToBasket(variant, addBtn);
-        setTimeout(() => dlg.close(), 600);
-      };
+      if (p.outOfStock) {
+        addBtn.disabled = true;
+        addBtn.textContent = 'Out of Stock';
+        addBtn.onclick = null;
+      } else {
+        addBtn.disabled = false;
+        addBtn.textContent = 'Add to basket +';
+        addBtn.onclick = () => {
+          const variant = resolveProduct(`${p.id}__${selectedModalSize}`);
+          addToBasket(variant, addBtn);
+          setTimeout(() => dlg.close(), 600);
+        };
+      }
     }
 
     try {
@@ -1252,8 +1308,34 @@ function updateAllCards() {
 
 if ($('#product-grid')) {
   let group = new URLSearchParams(location.search).get('collection') || 'all';
-  if (!Object.hasOwn(groups, group)) group = 'all';
   let term = '';
+
+  function rebuildFilters() {
+    const row = document.querySelector('.filter-row');
+    if (!row) return;
+    row.replaceChildren();
+    const btns = [{ id: 'all', label: shopCopy.filterAll || 'All coffees' }, ...liveCollections];
+    btns.forEach(col => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.shopFilter = col.id;
+      const customLabel = col.id === 'gold' ? shopCopy.filterGold : (col.id === 'silver' ? shopCopy.filterSilver : (col.id === 'diamond' ? shopCopy.filterDiamond : ''));
+      b.textContent = customLabel || col.label;
+      const on = col.id === group;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.addEventListener('click', () => {
+        group = col.id;
+        const u = new URL(location.href);
+        if (group === 'all') u.searchParams.delete('collection'); else u.searchParams.set('collection', group);
+        history.replaceState(null, '', u);
+        render();
+      });
+      row.append(b);
+    });
+  }
+  renderFilterButtons = rebuildFilters;
+  rebuildFilters();
 
   function render() {
     cardUpdaters = [];
@@ -1276,10 +1358,12 @@ if ($('#product-grid')) {
 
     for (const p of selected) {
       const card = document.createElement('article');
-      card.className = 'product-card';
+      card.className = p.outOfStock ? 'product-card is-out-of-stock' : 'product-card';
 
       let activeSize = '100g';
-      const getActivePrice = () => p.prices?.[activeSize] ?? p.price;
+      const dp = Number(p.discountPercent) > 0 && Number(p.discountPercent) < 100 ? Math.round(Number(p.discountPercent)) : 0;
+      const getMrpPrice = () => p.prices?.[activeSize] ?? p.price;
+      const getActivePrice = () => getSalePrice(getMrpPrice(), dp);
 
       // Image header (clickable -> product.html, auto-slides when multiple photos)
       const imgWrap = document.createElement('div');
@@ -1340,6 +1424,20 @@ if ($('#product-grid')) {
       badge.textContent = p.processing || p.tier;
       imgWrap.append(badge);
 
+      if (dp > 0) {
+        const discBadge = document.createElement('span');
+        discBadge.className = 'product-discount-badge';
+        discBadge.textContent = `${dp}% OFF`;
+        imgWrap.append(discBadge);
+      }
+
+      if (p.outOfStock) {
+        const oosBadge = document.createElement('span');
+        oosBadge.className = 'product-oos-badge';
+        oosBadge.textContent = 'Out of Stock';
+        imgWrap.append(oosBadge);
+      }
+
       const copy = document.createElement('div');
       copy.style.cssText = 'padding:18px;display:flex;flex-direction:column;flex:1';
 
@@ -1379,9 +1477,28 @@ if ($('#product-grid')) {
       packRow.setAttribute('role', 'group');
       packRow.setAttribute('aria-label', 'Select pack size for ' + p.name);
 
+      const priceWrap = document.createElement('div');
+      priceWrap.className = 'product-price-wrap';
+
       const priceVal = document.createElement('strong');
       priceVal.className = 'product-price';
       priceVal.textContent = inr(getActivePrice());
+      priceWrap.append(priceVal);
+
+      const strikeVal = document.createElement('s');
+      strikeVal.className = 'product-mrp-strike';
+      const syncStrike = () => {
+        const mrp = getMrpPrice();
+        const sale = getActivePrice();
+        if (dp > 0 && sale < mrp) {
+          strikeVal.textContent = inr(mrp);
+          strikeVal.hidden = false;
+        } else {
+          strikeVal.hidden = true;
+        }
+      };
+      syncStrike();
+      priceWrap.append(strikeVal);
 
       // Action container for persistent quantity controller
       const actionWrap = document.createElement('div');
@@ -1389,6 +1506,15 @@ if ($('#product-grid')) {
 
       function updateCardAction() {
         actionWrap.replaceChildren();
+        if (p.outOfStock) {
+          const oosBtn = document.createElement('button');
+          oosBtn.type = 'button';
+          oosBtn.className = 'add-basket';
+          oosBtn.disabled = true;
+          oosBtn.textContent = 'Out of Stock';
+          actionWrap.append(oosBtn);
+          return;
+        }
         const variantId = `${p.id}__${activeSize}`;
         const count = basket[variantId] || basket[p.id] || 0;
 
@@ -1481,6 +1607,7 @@ if ($('#product-grid')) {
           activeSize = size;
           packRow.querySelectorAll('.pack-btn').forEach(btn => btn.classList.toggle('active', btn === b));
           priceVal.textContent = inr(getActivePrice());
+          syncStrike();
           updateCardAction();
         });
         packRow.append(b);
@@ -1493,7 +1620,7 @@ if ($('#product-grid')) {
       const taxTag = document.createElement('span');
       taxTag.style.cssText = 'font-size:0.75rem;color:var(--muted)';
       taxTag.textContent = p.taxNote || shopCopy.gstLabel || '5% GST incl.';
-      priceRow.append(priceVal, taxTag);
+      priceRow.append(priceWrap, taxTag);
 
       updateCardAction();
 

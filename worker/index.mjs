@@ -125,6 +125,23 @@ function validateEnquiry(value) {
 }
 
 const groups = ['gold','silver','diamond','instant','flavoured','fermented','roasted'];
+const DEFAULT_COLLECTIONS = [
+  { id: 'gold', label: 'Gold (Flavoured)' },
+  { id: 'silver', label: 'Silver (Filter & Pure)' },
+  { id: 'diamond', label: 'Diamond (Single-Estate)' }
+];
+
+async function getCollections(db) {
+  if (!db?.prepare) return DEFAULT_COLLECTIONS;
+  try {
+    const row = await db.prepare("SELECT value FROM site_settings WHERE key='collections'").first();
+    if (row?.value) {
+      const parsed = JSON.parse(row.value);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch {}
+  return DEFAULT_COLLECTIONS;
+}
 const SOCIAL_KEYS = new Set(['instagram', 'facebook', 'linkedin', 'youtube']);
 const REQUIRED_SITE_KEYS = new Set(['headline', 'intro', 'storyTitle', 'story']);
 const siteDefaults = {
@@ -192,6 +209,12 @@ function sanitizeProductDetails(value, basePrice) {
     }
     if (Object.keys(cleanPrices).length) d.prices = cleanPrices;
   }
+  if (value.discountPercent !== undefined && value.discountPercent !== null && value.discountPercent !== '') {
+    const dp = Number(value.discountPercent);
+    if (!Number.isFinite(dp) || dp < 0 || dp > 90) return { error: 'Discount percentage must be between 0 and 90.' };
+    if (dp > 0) d.discountPercent = Math.round(dp);
+  }
+  if (typeof value.outOfStock === 'boolean') d.outOfStock = value.outOfStock;
   if (typeof value.featured === 'boolean') d.featured = value.featured;
   if (typeof value.visible === 'boolean') d.visible = value.visible;
   return { details: d };
@@ -228,6 +251,9 @@ async function management(request, env, path, user) {
       });
       return json({ products });
     }
+    if (path === '/api/collections') {
+      return json({ collections: await getCollections(db) });
+    }
     if (path === '/api/site-content') {
       const row = await db.prepare("SELECT value FROM site_settings WHERE key='content'").first();
       return json({...siteDefaults,...(row ? JSON.parse(row.value) : {})});
@@ -248,9 +274,34 @@ async function management(request, env, path, user) {
   const payload = await readBody(request, 900000);
   if (payload.error) return payload.error;
   const value = payload.value;
+  if (path === '/api/admin/collections' && request.method === 'PUT') {
+    const rawList = value?.collections;
+    if (!Array.isArray(rawList) || !rawList.length || rawList.length > 20) {
+      return json({ error: 'Provide between 1 and 20 coffee collections.' }, 400);
+    }
+    const clean = [];
+    const seen = new Set();
+    for (const item of rawList) {
+      const label = typeof item?.label === 'string' ? item.label.trim() : '';
+      if (!label || label.length > 60) return json({ error: 'Each collection needs a name (1–60 characters).' }, 400);
+      let cid = typeof item?.id === 'string' ? item.id.trim().toLowerCase() : '';
+      if (!cid) {
+        cid = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36);
+      }
+      if (!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(cid)) {
+        return json({ error: `Invalid collection ID "${cid}". Use letters, numbers, hyphens, or underscores.` }, 400);
+      }
+      if (seen.has(cid)) return json({ error: `Duplicate collection key "${cid}".` }, 400);
+      seen.add(cid);
+      clean.push({ id: cid, label });
+    }
+    await db.prepare("INSERT INTO site_settings(key,value,updated_at) VALUES('collections',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(JSON.stringify(clean), new Date().toISOString()).run();
+    return json({ collections: clean });
+  }
   if (productPath && ((!id && request.method === 'POST') || (id && request.method === 'PUT'))) {
     const {group,name,note,pack,price} = value;
-    if (!groups.includes(group) || typeof name !== 'string' || !name.trim() || name.length>140 ||
+    const validCollections = new Set([...groups, ...(await getCollections(db)).map(c => c.id)]);
+    if (!validCollections.has(group) || typeof name !== 'string' || !name.trim() || name.length>140 ||
         typeof note !== 'string' || note.length>600 || typeof pack !== 'string' || pack.length>80 ||
         (price !== null && (!Number.isFinite(price) || price <= 0 || price>10000000 || Math.abs(price*100-Math.round(price*100))>.00001)))
       return json({error:'Check the product name, collection, pack and INR price.'},400);
@@ -513,6 +564,9 @@ async function resolveServerOrderItems(db, rawItems) {
     if (dbProd && Number.isFinite(Number(dbProd.price)) && Number(dbProd.price) > 0) {
       let details = null;
       try { details = dbProd.details_json ? JSON.parse(dbProd.details_json) : null; } catch {}
+      if (details?.outOfStock === true) {
+        return { error: `${dbProd.name} is currently out of stock.` };
+      }
       const customPackPrice = Number(details?.prices?.[packSize]);
       const basePrice = Number(dbProd.price);
       if (Number.isFinite(customPackPrice) && customPackPrice > 0) {
@@ -522,6 +576,10 @@ async function resolveServerOrderItems(db, rawItems) {
       } else {
         const mult = { '100g': 1, '200g': 2, '250g': 2.5, '500g': 5 }[packSize] || 1;
         unitPriceInr = Math.round(basePrice * mult);
+      }
+      const dp = Number(details?.discountPercent);
+      if (Number.isFinite(dp) && dp > 0 && dp < 100) {
+        unitPriceInr = Math.max(1, Math.round(unitPriceInr * (100 - dp) / 100));
       }
       productName = `${dbProd.name} (${packSize})`;
     } else if (catEntry) {
@@ -689,7 +747,7 @@ async function api(request, env, path) {
     return json({ authenticated: !!user, user });
   }
 
-  if (['/api/products','/api/site-content','/api/admin/people','/api/admin/site-content'].includes(path) || /^\/api\/admin\/products(?:\/|$)/.test(path)) {
+  if (['/api/products','/api/collections','/api/site-content','/api/admin/people','/api/admin/collections','/api/admin/site-content'].includes(path) || /^\/api\/admin\/products(?:\/|$)/.test(path)) {
     return management(request, env, path, user);
   }
 
