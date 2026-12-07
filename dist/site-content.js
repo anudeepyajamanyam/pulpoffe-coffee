@@ -24,6 +24,10 @@
       const existingIg=footer.querySelector('a[href*="instagram.com"]');
       if(existingIg){existingIg.href=data[key];continue;}
     }
+    if(key==='linkedin'){
+      const existingLi=footer.querySelector('a[href*="linkedin.com"]');
+      if(existingLi){existingLi.href=data[key];continue;}
+    }
     const link=document.createElement('a');link.href=data[key];link.target='_blank';link.rel='noopener noreferrer';link.textContent=label;footer.append(link);
   }
 })().catch(()=>{});
