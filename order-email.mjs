@@ -51,10 +51,17 @@ function createDelivery(db, { dataDir, secret, publicOrigin, apiKey, from, previ
   const findItems = db.prepare('SELECT product_name, pack_size, qty, line_total_paise FROM order_items WHERE order_id = ? ORDER BY rowid');
   const retry = db.prepare('UPDATE order_confirmation_email SET next_attempt_at = ? WHERE order_id = ?');
   const markSent = db.prepare('UPDATE order_confirmation_email SET sent_at = ? WHERE order_id = ?');
+  const claimNotification = db.prepare(`UPDATE order_notification_email SET attempts = attempts + 1, next_attempt_at = ?
+    WHERE id = (SELECT e.id FROM order_notification_email e JOIN orders o ON o.id = e.order_id
+      WHERE e.sent_at IS NULL AND e.next_attempt_at <= ? AND e.attempts < 8 AND o.status = 'paid'
+      AND (? = 1 OR o.rzp_order_id NOT LIKE 'order_demo_%') ORDER BY e.rowid LIMIT 1)
+    RETURNING id, order_id, kind, fulfillment_status, attempts`);
+  const retryNotification = db.prepare('UPDATE order_notification_email SET next_attempt_at = ? WHERE id = ?');
+  const sentNotification = db.prepare('UPDATE order_notification_email SET sent_at = ? WHERE id = ?');
 
   return async function deliver() {
     const now = Date.now();
-    const job = claim.get(now + 120_000, now, Number(preview));
+    const job = claim.get(now + 120_000, now, Number(preview)) || claimNotification.get(now + 120_000, now, Number(preview));
     if (!job) return null;
 
     try {
@@ -64,22 +71,28 @@ function createDelivery(db, { dataDir, secret, publicOrigin, apiKey, from, previ
       trackingUrl.searchParams.set('orderId', job.order_id);
       trackingUrl.hash = token;
       const content = renderOrderConfirmation({ order, items: findItems.all(job.order_id), trackingUrl: trackingUrl.href });
+      if (job.kind === 'status') {
+        const labels = { pending: 'being prepared', packed: 'packed', shipped: 'shipped', delivered: 'delivered', cancelled: 'cancelled' };
+        const label = labels[job.fulfillment_status] || 'updated';
+        content.text = `Hi ${order.customer_name || 'there'},\n\nYour order ${order.id} is ${label}.\n\nTrack your order:\n${trackingUrl.href}\n\nKeep this link private.\n\nPulpoffe Coffee`;
+        content.html = content.html.replace('ORDER CONFIRMED', 'ORDER UPDATE').replace('Your coffee journey begins.', `Your order is ${label}.`).replace('thank you for choosing Pulpoffe. We’ve received your payment and your order is confirmed.', `your order status has changed to ${label}.`);
+      }
       const message = {
         from: smtp ? { name: 'Pulpoffe Coffee', address: smtpUser } : from || 'Pulpoffe Coffee <orders@example.test>',
         to: [order.customer_email],
-        subject: `Pulpoffe order ${job.order_id} confirmed`,
+        subject: job.kind === 'status' ? `Pulpoffe order ${job.order_id}: ${job.fulfillment_status}` : `Pulpoffe order ${job.order_id} confirmed`,
         ...content
       };
 
       if (preview) {
         const directory = join(dataDir, 'order-email-previews');
         mkdirSync(directory, { recursive: true });
-        writeFileSync(join(directory, `${job.order_id}.json`), JSON.stringify(message, null, 2), { mode: 0o600 });
+        writeFileSync(join(directory, `${job.id || job.order_id}.json`), JSON.stringify(message, null, 2), { mode: 0o600 });
       } else if (smtp) {
         await smtp.sendMail({
           ...message,
           to: { address: order.customer_email },
-          messageId: `<order-confirmation.${job.order_id}@${smtpUser.split('@').at(-1)}>`
+          messageId: `<order-${job.id || job.order_id}@${smtpUser.split('@').at(-1)}>`
         });
       } else {
         const response = await fetch('https://api.resend.com/emails', {
@@ -87,17 +100,19 @@ function createDelivery(db, { dataDir, secret, publicOrigin, apiKey, from, previ
           headers: {
             Authorization: `Bearer ${apiKey}`,
             'Content-Type': 'application/json',
-            'Idempotency-Key': `order-confirmation/${job.order_id}`
+            'Idempotency-Key': `order-email/${job.id || job.order_id}`
           },
           body: JSON.stringify(message),
           signal: AbortSignal.timeout(15_000)
         });
         if (!response.ok) throw new Error(`Email provider returned HTTP ${response.status}`);
       }
-      markSent.run(new Date().toISOString(), job.order_id);
+      if (job.id) sentNotification.run(new Date().toISOString(), job.id);
+      else markSent.run(new Date().toISOString(), job.order_id);
       return 'delivered';
     } catch (error) {
-      retry.run(Date.now() + Math.min(30_000 * 2 ** (job.attempts - 1), 1_800_000), job.order_id);
+      const nextAttempt = Date.now() + Math.min(30_000 * 2 ** (job.attempts - 1), 1_800_000);
+      if (job.id) retryNotification.run(nextAttempt, job.id); else retry.run(nextAttempt, job.order_id);
       console.error(`Order confirmation email attempt ${job.attempts} failed for ${job.order_id}`,
         smtp ? error.responseCode || error.code || 'SMTP error' : error.message);
       return 'failed';

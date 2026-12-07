@@ -343,7 +343,7 @@ function orderCard(order, admin = false, onStatusUpdated = null) {
         order.fulfillmentStatus = res.fulfillmentStatus;
         applyOrderBadge(status, order.status || 'paid', res.fulfillmentStatus);
         feedback.style.color = '#2E7D32';
-        feedback.textContent = 'Saved ✓';
+        feedback.textContent = order.status === 'paid' && targetValue !== previous ? 'Saved · update email queued' : 'Saved ✓';
         if (typeof onStatusUpdated === 'function') onStatusUpdated();
       } catch (e) {
         select.value = previous;
@@ -356,6 +356,24 @@ function orderCard(order, admin = false, onStatusUpdated = null) {
     statusHead.append(headingLabel, feedback);
     statusControl.append(statusHead, select);
     controls.append(statusControl);
+
+    if (order.status === 'paid') {
+      const resend = node('button', 'admin-track-btn', 'Resend confirmation');
+      resend.type = 'button';
+      resend.addEventListener('click', async () => {
+        resend.disabled = true;
+        feedback.textContent = 'Queuing email…';
+        try {
+          await api('/api/admin/orders/' + encodeURIComponent(order.orderId) + '/resend-email', { method: 'POST' });
+          feedback.style.color = '#2E7D32';
+          feedback.textContent = 'Email queued';
+        } catch (error) {
+          feedback.style.color = '#c0392b';
+          feedback.textContent = error.message || 'Could not queue email';
+        } finally { resend.disabled = false; }
+      });
+      controls.append(resend);
+    }
 
     if (trackHref) {
       const trackLink = document.createElement('a');

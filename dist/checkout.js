@@ -206,7 +206,7 @@
     }
   });
 
-  $('#chk-google-btn')?.addEventListener('click', () => {
+  $('#chk-autofill-btn')?.addEventListener('click', () => {
     const status = $('#checkout-status-msg');
     if (status) status.textContent = 'Select a saved address from your browser’s autofill suggestions, if available.';
     $('#step-name')?.focus();

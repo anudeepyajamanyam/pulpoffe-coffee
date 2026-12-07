@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { homedir } from 'node:os';
 import { startOrderEmailDelivery } from './order-email.mjs';
+import { createProductDb } from './product-mysql.mjs';
 
 class SQLiteD1 {
   constructor(database) { this.database = database; }
@@ -71,6 +72,7 @@ if (!db.prepare("PRAGMA table_info(products)").all().some(c => c.name === 'image
   db.exec(readFileSync(join(root, 'drizzle/0005_product_images.sql'), 'utf8'));
 }
 db.exec(readFileSync(join(root, 'drizzle/0006_order_email.sql'), 'utf8'));
+db.exec(readFileSync(join(root, 'drizzle/0007_order_notifications.sql'), 'utf8'));
 if (!db.prepare("PRAGMA table_info(products)").all().some(c => c.name === 'details_json')) {
   db.exec(readFileSync(join(root, 'drizzle/0007_product_details.sql'), 'utf8'));
 }
@@ -90,6 +92,7 @@ const { default: worker, configureProductionAuth } = await import(pathToFileURL(
 
 const env = {
   DB: new SQLiteD1(db),
+  PRODUCT_DB: process.env.PRODUCT_DB_ENGINE === 'mysql' ? await createProductDb() : undefined,
   ADMIN_EMAILS: process.env.ADMIN_EMAILS || 'admin@pulpoffe.com',
   ENABLE_DEMO_ACCOUNTS: production ? '0' : '1',
   ADMIN_BOOTSTRAP_EMAIL: process.env.ADMIN_BOOTSTRAP_EMAIL,
