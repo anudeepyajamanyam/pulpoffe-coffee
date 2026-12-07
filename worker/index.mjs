@@ -208,7 +208,7 @@ const siteDefaults = {
   intro:'Good coffee begins long before the first sip. Discover a world of flavour, from our roots to your ritual.',
   storyTitle:'Every great cup has deep roots.',
   story:'Ours begin in Kodagu, Karnataka. A place where coffee is part of the landscape, the livelihood, and the everyday.',
-  instagram:'https://www.instagram.com/pulpoffe?dmpr=MWkzZG83bDcxanp0ZA==', facebook:'', linkedin:'', youtube:'',
+  instagram:'https://www.instagram.com/pulpoffe?dmpr=MWkzZG83bDcxanp0ZA==', facebook:'', linkedin:'https://www.linkedin.com/company/pulpoffe/', youtube:'',
   shopBackText:'← Back to home',
   shopFilterAll:'All coffees',
   shopFilterGold:'Gold (Flavoured)',
@@ -216,7 +216,7 @@ const siteDefaults = {
   shopFilterDiamond:'Diamond (Single-Estate)',
   shopSearchLabel:'Search coffees',
   shopSearchPlaceholder:'Try choco orange, freeze dried or pure...',
-  shopCollectionNote:'All coffees 100% sourced from Kodagu, Karnataka. Hand-packed in sealed aroma-lock pouches and jars.',
+  shopCollectionNote:'All coffees are sourced from Karnataka.',
   shopGstLabel:'5% GST incl.'
 };
 
