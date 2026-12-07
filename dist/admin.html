@@ -266,8 +266,27 @@
               <option value="diamond">Diamond Range</option>
             </select>
             <button type="button" id="admin-add-product-btn" class="btn p" style="min-height:36px;padding:0 14px;font-size:0.84rem" hidden>+ Add Coffee</button>
+            <button type="button" id="admin-manage-collections-btn" class="btn s" style="min-height:36px;padding:0 14px;font-size:0.84rem" hidden>Collections</button>
             <button type="button" id="admin-shop-copy-btn" class="btn s" style="min-height:36px;padding:0 14px;font-size:0.84rem" hidden>Page Copy &amp; Labels</button>
             <span id="admin-item-count" style="font-size:0.85rem;color:var(--muted)"></span>
+          </div>
+        </div>
+
+        <!-- Inline Collections Manager (Add / Rename Collections) -->
+        <div id="admin-collections-panel" hidden style="background:var(--alt);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:22px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <div>
+              <strong style="font-family:var(--disp);font-size:1.05rem;color:var(--ink);display:block">Coffee Collections (Rename or Add New)</strong>
+              <span style="font-size:0.8rem;color:var(--muted)">Updates filter tabs on Our Coffees and the Collection dropdown immediately.</span>
+            </div>
+            <button type="button" id="admin-collections-close" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.85rem;text-decoration:underline">Close</button>
+          </div>
+          <div id="admin-collections-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-top:12px;border-top:1px dashed var(--line)">
+            <input type="text" id="new-collection-name" placeholder="New collection name (e.g. Platinum Reserve)" maxlength="60" style="flex:1;min-width:220px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:#fff;font:inherit;font-size:0.86rem">
+            <button type="button" id="add-collection-btn" class="btn s" style="min-height:38px;padding:0 14px;font-size:0.84rem">+ Add Collection</button>
+            <button type="button" id="save-collections-btn" class="btn p" style="min-height:38px;padding:0 18px;font-size:0.84rem">Save Collections</button>
+            <span id="collections-status" role="status" style="font-size:0.84rem;color:var(--accent)"></span>
           </div>
         </div>
 
@@ -335,7 +354,12 @@
                   <label for="prod-price-500">500g Price (₹)</label>
                   <input type="number" id="prod-price-500" min="1" step="0.01" placeholder="Auto 5x">
                 </div>
+                <div class="checkout-form-group">
+                  <label for="prod-discount">Discount (% OFF)</label>
+                  <input type="number" id="prod-discount" min="0" max="90" step="1" placeholder="0">
+                </div>
               </div>
+              <span id="prod-discount-preview" style="display:block;font-size:0.78rem;color:var(--accent);margin-top:8px;min-height:18px"></span>
             </div>
 
             <div class="checkout-form-group" style="grid-column:1/-1">
@@ -396,6 +420,10 @@
             </div>
 
             <div style="grid-column:1/-1;display:flex;gap:20px;flex-wrap:wrap;padding:4px 2px">
+              <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.86rem;color:var(--ink);cursor:pointer">
+                <input type="checkbox" id="prod-out-of-stock" style="width:16px;height:16px;accent-color:#b91c1c">
+                <span>Out of Stock (show Out of Stock badge &amp; disable buying)</span>
+              </label>
               <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.86rem;color:var(--ink);cursor:pointer">
                 <input type="checkbox" id="prod-visible" checked style="width:16px;height:16px;accent-color:var(--honey)">
                 <span>Show on Our Coffees storefront</span>

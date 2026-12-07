@@ -181,11 +181,45 @@
   const packRow = $('#p-pack-row');
   packRow.replaceChildren();
 
-  const getActivePrice = () => product.prices?.[activeSize] ?? product.price ?? 283;
+  const getSalePrice = (mrp, dp) => {
+    const m = Number(mrp);
+    const d = Number(dp);
+    if (Number.isFinite(m) && m > 0 && Number.isFinite(d) && d > 0 && d < 100) {
+      return Math.max(1, Math.round(m * (100 - d) / 100));
+    }
+    return m;
+  };
+
+  const getMrpPrice = () => product.prices?.[activeSize] ?? product.price ?? 283;
+  const getActivePrice = () => getSalePrice(getMrpPrice(), product.discountPercent);
 
   function updatePriceDisplay() {
-    $('#p-price').textContent = inr(getActivePrice());
+    const mrp = getMrpPrice();
+    const sale = getActivePrice();
+    const dp = Number(product.discountPercent);
+    const pEl = $('#p-price');
+    if (pEl) {
+      if (Number.isFinite(dp) && dp > 0 && dp < 100 && sale < mrp) {
+        pEl.innerHTML = `${inr(sale)} <s class="product-mrp-strike" style="font-size:1rem">${inr(mrp)}</s> <span style="display:inline-block;vertical-align:middle;padding:2px 8px;border-radius:4px;background:#9B2C2C;color:#fff;font-size:0.74rem;font-weight:700">${Math.round(dp)}% OFF</span>`;
+      } else {
+        pEl.textContent = inr(sale);
+      }
+    }
     $('#p-pack-label').textContent = activeSize;
+    const buyBtn = $('#p-buy-now-btn');
+    if (buyBtn) {
+      if (product.outOfStock) {
+        buyBtn.disabled = true;
+        buyBtn.textContent = 'Out of Stock';
+        buyBtn.style.opacity = '0.55';
+        buyBtn.style.cursor = 'not-allowed';
+      } else {
+        buyBtn.disabled = false;
+        buyBtn.textContent = 'Buy Now (Instant Checkout) →';
+        buyBtn.style.opacity = '';
+        buyBtn.style.cursor = '';
+      }
+    }
     updateActionUI();
   }
 
@@ -207,6 +241,16 @@
 
   function updateActionUI() {
     actionContainer.replaceChildren();
+    if (product.outOfStock) {
+      const oosBtn = document.createElement('button');
+      oosBtn.type = 'button';
+      oosBtn.className = 'add-basket';
+      oosBtn.disabled = true;
+      oosBtn.style.cssText = 'width:100%;justify-content:center;font-size:0.95rem;padding:12px';
+      oosBtn.textContent = 'Out of Stock';
+      actionContainer.append(oosBtn);
+      return;
+    }
     const variantId = `${product.id}__${activeSize}`;
     const count = basket[variantId] || basket[product.id] || 0;
 
