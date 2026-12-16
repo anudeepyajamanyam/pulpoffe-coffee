@@ -93,7 +93,7 @@ const { default: worker, configureProductionAuth } = await import(pathToFileURL(
 const env = {
   DB: new SQLiteD1(db),
   PRODUCT_DB: process.env.PRODUCT_DB_ENGINE === 'mysql' ? await createProductDb() : undefined,
-  ADMIN_EMAILS: process.env.ADMIN_EMAILS || '',
+  ADMIN_EMAILS: process.env.ADMIN_EMAILS || 'pulpoffe@gmail.com',
   ENABLE_DEMO_ACCOUNTS: '0',
   ADMIN_BOOTSTRAP_EMAIL: process.env.ADMIN_BOOTSTRAP_EMAIL,
   ADMIN_BOOTSTRAP_PASSWORD: process.env.ADMIN_BOOTSTRAP_PASSWORD,

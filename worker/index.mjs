@@ -51,7 +51,7 @@ function isDisabledDemoUser(env, user) {
 
 function userRole(env, user) {
   if (user.role === 'managed_admin') return 'admin';
-  const admins = String(env.ADMIN_EMAILS || '')
+  const admins = String(env.ADMIN_EMAILS || 'pulpoffe@gmail.com')
     .split(',').map(email => email.trim().toLowerCase()).filter(Boolean);
   return admins.includes(String(user.email || '').toLowerCase()) ? 'admin' : 'customer';
 }
@@ -731,6 +731,9 @@ async function api(request, env, path) {
     }
 
     const cleanEmail = email.trim().toLowerCase();
+    if (userRole(env, { email: cleanEmail, role: 'customer' }) === 'admin') {
+      return json({ error: 'This email is reserved for administrator access.' }, 403);
+    }
     const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(cleanEmail).first();
     if (existing) {
       return json({ error: 'An account with this email address already exists. Please sign in.' }, 409);
