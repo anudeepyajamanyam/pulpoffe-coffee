@@ -339,18 +339,14 @@
             }
           };
 
-          if (data.rzpOrderId?.startsWith('order_demo_')) {
-            await options.handler({ razorpay_order_id: data.rzpOrderId, razorpay_payment_id: 'pay_test_' + Date.now().toString(36) });
-          } else {
-            if (!window.Razorpay) throw new Error('Razorpay could not load. Reload to try again.');
-            const rzp = new window.Razorpay(options);
-            rzp.on('payment.failed', response => {
-              msg.style.color = '#c0392b';
-              msg.textContent = response.error?.description || 'Payment failed. You can retry.';
-              btn.disabled = false;
-            });
-            rzp.open();
-          }
+          if (!window.Razorpay) throw new Error('Razorpay could not load. Reload to try again.');
+          const rzp = new window.Razorpay(options);
+          rzp.on('payment.failed', response => {
+            msg.style.color = '#c0392b';
+            msg.textContent = response.error?.description || 'Payment failed. You can retry.';
+            btn.disabled = false;
+          });
+          rzp.open();
         } catch (err) {
           msg.style.color = '#c0392b';
           msg.textContent = err?.message || 'Retry failed.';

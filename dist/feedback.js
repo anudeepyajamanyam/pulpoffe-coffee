@@ -232,8 +232,9 @@ window.addEventListener('DOMContentLoaded', () => {
         if (data?.authenticated && data.user) {
           localStorage.setItem('pulpoffe_user', JSON.stringify(data.user));
           renderUserPopover();
-        } else if (!tok.startsWith('plf_token_') && !tok.startsWith('plf_google_')) {
+        } else {
           localStorage.removeItem('pulpoffe_user');
+          localStorage.removeItem('pulpoffe_token');
           renderUserPopover();
         }
       }

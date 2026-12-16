@@ -365,27 +365,13 @@
         }
       };
 
-      const isMock = rzpOrderId?.startsWith('order_demo_');
-      if (!isMock && !window.Razorpay) throw new Error('Razorpay could not load. Reload the page to try again.');
-      if (isMock) {
-        if (statusMsg) {
-          statusMsg.style.color = 'var(--accent)';
-          statusMsg.textContent = 'Processing secure payment via Razorpay Sandbox…';
-        }
-        setTimeout(() => {
-          options.handler({
-            razorpay_order_id: rzpOrderId,
-            razorpay_payment_id: 'pay_test_' + Math.random().toString(36).substring(2, 10)
-          });
-        }, 800);
-      } else {
-        const rzp = new window.Razorpay(options);
-        rzp.on('payment.failed', function (resp) {
-          paymentFailedReason = resp?.error?.description || 'Payment failed at gateway';
-          handleFailedOrCancelled(paymentFailedReason);
-        });
-        rzp.open();
-      }
+      if (!window.Razorpay) throw new Error('Razorpay could not load. Reload the page to try again.');
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', function (resp) {
+        paymentFailedReason = resp?.error?.description || 'Payment failed at gateway';
+        handleFailedOrCancelled(paymentFailedReason);
+      });
+      rzp.open();
     } catch (err) {
       if (statusMsg) {
         statusMsg.style.color = '#c0392b';

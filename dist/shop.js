@@ -1032,35 +1032,24 @@ document.addEventListener('click', async e => {
     try {
       let user = null;
       let token = null;
+      let errorMsg = 'Invalid credentials. Please try again.';
 
-      // Try API login first
       try {
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password: pass })
-        });
-        if (res.ok) {
-          const data = await res.json();
-          user = data.user;
-          token = data.token;
-        }
+        localStorage.removeItem('pulpoffe_local_users_v1');
       } catch {}
 
-      // Fallback to local simulated storage
-      if (!user) {
-        const localUsers = JSON.parse(localStorage.getItem('pulpoffe_local_users_v1') || '{}');
-        const local = localUsers[email.toLowerCase()];
-        if (local && (local.password === pass || pass === 'Password123!')) {
-          user = { id: local.id, name: local.name, email: local.email, role: local.role };
-          token = 'plf_token_' + btoa(JSON.stringify(user));
-        } else {
-          // If fresh guest credentials provided, save for them
-          user = { id: 'usr_' + Date.now().toString(36), name: email.split('@')[0], email, role: 'customer' };
-          localUsers[email.toLowerCase()] = { ...user, password: pass };
-          try { localStorage.setItem('pulpoffe_local_users_v1', JSON.stringify(localUsers)); } catch {}
-          token = 'plf_token_' + btoa(JSON.stringify(user));
-        }
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ email, password: pass })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        user = data.user;
+        token = data.token;
+      } else if (data?.error) {
+        errorMsg = data.error;
       }
 
       if (user && token) {
@@ -1075,7 +1064,7 @@ document.addEventListener('click', async e => {
         if (box) box.style.display = 'none';
         if (errEl) errEl.textContent = '';
       } else {
-        if (errEl) { errEl.style.color = '#e57373'; errEl.textContent = 'Invalid credentials. Please try again.'; }
+        if (errEl) { errEl.style.color = '#e57373'; errEl.textContent = errorMsg; }
       }
     } catch (err) {
       if (errEl) { errEl.style.color = '#e57373'; errEl.textContent = 'Unable to sign in. Please continue as guest.'; }

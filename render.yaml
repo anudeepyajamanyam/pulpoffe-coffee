@@ -9,7 +9,7 @@ services:
       - key: NODE_VERSION
         value: 22.11.0
       - key: ADMIN_EMAILS
-        value: admin@pulpoffe.com
+        sync: false
       - key: RAZORPAY_KEY_ID
         sync: false
       - key: RAZORPAY_KEY_SECRET

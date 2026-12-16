@@ -93,8 +93,8 @@ const { default: worker, configureProductionAuth } = await import(pathToFileURL(
 const env = {
   DB: new SQLiteD1(db),
   PRODUCT_DB: process.env.PRODUCT_DB_ENGINE === 'mysql' ? await createProductDb() : undefined,
-  ADMIN_EMAILS: process.env.ADMIN_EMAILS || 'admin@pulpoffe.com',
-  ENABLE_DEMO_ACCOUNTS: production ? '0' : '1',
+  ADMIN_EMAILS: process.env.ADMIN_EMAILS || '',
+  ENABLE_DEMO_ACCOUNTS: '0',
   ADMIN_BOOTSTRAP_EMAIL: process.env.ADMIN_BOOTSTRAP_EMAIL,
   ADMIN_BOOTSTRAP_PASSWORD: process.env.ADMIN_BOOTSTRAP_PASSWORD,
   SIGNING_SECRET: process.env.SIGNING_SECRET || 'pulpoffe-secret-key-32-chars-minimum',
@@ -104,7 +104,7 @@ const env = {
   RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET || '',
   RAZORPAY_WEBHOOK_SECRET: process.env.RAZORPAY_WEBHOOK_SECRET || ''
 };
-if (production) await configureProductionAuth(env);
+await configureProductionAuth(env);
 
 const port = process.env.PORT || 3000;
 const host = process.env.BIND_HOST || '0.0.0.0';

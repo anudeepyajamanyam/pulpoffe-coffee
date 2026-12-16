@@ -163,7 +163,7 @@
         <form id="admin-login-form" style="display:flex;flex-direction:column;gap:16px">
           <div class="checkout-form-group">
             <label for="adm-email">Admin Email *</label>
-            <input type="email" id="adm-email" name="email" required placeholder="admin@pulpoffe.com" autocomplete="username">
+            <input type="email" id="adm-email" name="email" required placeholder="Enter admin email" autocomplete="username">
           </div>
           <div class="checkout-form-group">
             <label for="adm-pass">Password *</label>
@@ -172,12 +172,6 @@
           <button type="submit" class="btn p" style="justify-content:center;margin-top:6px;padding:12px;font-size:0.95rem">
             Sign In to Dashboard →
           </button>
-          
-          <div style="text-align:center;margin-top:12px">
-            <button type="button" id="adm-demo-fill" style="background:none;border:none;color:var(--accent);font-size:0.8rem;text-decoration:underline;cursor:pointer">
-              Fill Demo Admin Credentials
-            </button>
-          </div>
           
           <p id="admin-error" role="status" style="font-size:0.85rem;color:#c0392b;text-align:center;margin:4px 0 0;min-height:20px"></p>
         </form>
@@ -640,14 +634,5 @@
   <script src="feedback.js"></script>
   <script src="products-catalog.js"></script>
   <script src="portal.js"></script>
-  <script>
-    // Demo admin fill
-    document.getElementById('adm-demo-fill')?.addEventListener('click', () => {
-      const email = document.querySelector('#admin-login-form input[name="email"]');
-      const pass = document.querySelector('#admin-login-form input[name="password"]');
-      if (email) email.value = 'admin@pulpoffe.com';
-      if (pass) pass.value = 'AdminPassword123!';
-    });
-  </script>
 </body>
 </html>

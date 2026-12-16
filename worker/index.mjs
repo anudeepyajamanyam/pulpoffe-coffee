@@ -46,15 +46,14 @@ async function verifyPassword(password, stored) {
 }
 
 function isDisabledDemoUser(env, user) {
-  return env.ENABLE_DEMO_ACCOUNTS !== '1' && [DEMO_CUSTOMER_ID, DEMO_ADMIN_ID].includes(user.id);
+  return [DEMO_CUSTOMER_ID, DEMO_ADMIN_ID].includes(user.id);
 }
 
 function userRole(env, user) {
   if (user.role === 'managed_admin') return 'admin';
-  if (env.ENABLE_DEMO_ACCOUNTS !== '1') return 'customer';
-  const localAdmins = String(env.ADMIN_EMAILS || 'admin@pulpoffe.com')
-    .split(',').map(email => email.trim().toLowerCase());
-  return user.role === 'admin' || localAdmins.includes(user.email.toLowerCase()) ? 'admin' : 'customer';
+  const admins = String(env.ADMIN_EMAILS || '')
+    .split(',').map(email => email.trim().toLowerCase()).filter(Boolean);
+  return admins.includes(String(user.email || '').toLowerCase()) ? 'admin' : 'customer';
 }
 
 function sessionCookie(request, token, maxAge) {
@@ -460,11 +459,6 @@ async function ensureTables(db, enableDemoAccounts) {
       expires_at TEXT NOT NULL,
       created_at TEXT NOT NULL
     )`).run();
-    if (enableDemoAccounts) {
-      await db.prepare(`INSERT OR IGNORE INTO users (id, name, email, password_hash, role, created_at) VALUES
-        (?, 'Aarav Sharma', 'customer@pulpoffe.com', 'pulpoffe_customer_salt:ea9ac6ed0bf146187e38d7178f99d819aff2d1e85fb20de72bb073f9c2f2d1ed', 'customer', '2026-11-09T00:00:00.000Z'),
-        (?, 'Pulpoffe Admin', 'admin@pulpoffe.com', 'pulpoffe_admin_salt:f5eaeddc0528575570fbeaa5072305d4a2b38478dacb71051019c612296d250d', 'admin', '2026-11-09T00:00:00.000Z')`).bind(DEMO_CUSTOMER_ID, DEMO_ADMIN_ID).run();
-    }
     await db.prepare(`CREATE TABLE IF NOT EXISTS orders (
       id TEXT PRIMARY KEY NOT NULL,
       user_id TEXT,
@@ -607,7 +601,7 @@ function isCheckoutText(value, min, max) {
 
 function liveCheckoutUnavailable(env) {
   return env.REQUIRE_LIVE_PAYMENTS === '1' &&
-    !(env.RAZORPAY_KEY_ID?.startsWith('rzp_live_') && env.RAZORPAY_KEY_SECRET && env.RAZORPAY_WEBHOOK_SECRET);
+    !(env.RAZORPAY_KEY_ID?.startsWith('rzp_live_') && env.RAZORPAY_KEY_SECRET);
 }
 
 async function resolveServerOrderItems(db, rawItems) {
@@ -914,15 +908,14 @@ async function api(request, env, path) {
     const idempotencyKey = (request.headers.get('Idempotency-Key') || body.idempotencyKey || '').toString().trim().slice(0, 128) || null;
     if (idempotencyKey) {
       const existing = await env.DB.prepare('SELECT * FROM orders WHERE idempotency_key = ?').bind(idempotencyKey).first();
-      if (existing && ['created', 'attempted', 'paid'].includes(existing.status)) {
-        const key = existing.rzp_order_id?.startsWith('order_demo_') ? 'rzp_test_PulpoffeDemoKey' : env.RAZORPAY_KEY_ID;
+      if (existing && ['created', 'attempted', 'paid'].includes(existing.status) && !String(existing.rzp_order_id || '').startsWith('order_demo_')) {
         return json({
           orderId: existing.id,
           accessToken: await orderToken(env, existing.id, 'receipt'),
           rzpOrderId: existing.rzp_order_id,
           amount: existing.total_paise,
           currency: existing.currency,
-          key,
+          key: env.RAZORPAY_KEY_ID || '',
           status: existing.status,
           subtotal: existing.subtotal_paise / 100,
           shipping: existing.shipping_paise / 100,
@@ -964,37 +957,38 @@ async function api(request, env, path) {
     const keyId = env.RAZORPAY_KEY_ID || '';
     const keySecret = env.RAZORPAY_KEY_SECRET || '';
     const hasLiveKeys = Boolean(keyId && keySecret && !keyId.includes('DemoKey'));
+    if (!hasLiveKeys) {
+      return json({ error: 'Online checkout is temporarily unavailable.' }, 503);
+    }
 
-    let rzpOrderId = 'order_demo_' + crypto.randomUUID().replace(/-/g, '').slice(0, 14);
-    if (hasLiveKeys) {
-      try {
-        const auth = btoa(`${keyId}:${keySecret}`);
-        const rzpResp = await fetch('https://api.razorpay.com/v1/orders', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Basic ${auth}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            amount: priced.totalPaise,
-            currency: 'INR',
-            receipt: orderId,
-            notes: {
-              orderId,
-              customerEmail: email,
-              customerName: name
-            }
-          })
-        });
-        const rzpData = await rzpResp.json();
-        if (!rzpResp.ok || !rzpData?.id) {
-          const msg = rzpData?.error?.description || 'Failed to create Razorpay order.';
-          return json({ error: msg }, 502);
-        }
-        rzpOrderId = rzpData.id;
-      } catch {
-        return json({ error: 'Unable to reach Razorpay Orders API. Please try again.' }, 502);
+    let rzpOrderId = '';
+    try {
+      const auth = btoa(`${keyId}:${keySecret}`);
+      const rzpResp = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${auth}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          amount: priced.totalPaise,
+          currency: 'INR',
+          receipt: orderId,
+          notes: {
+            orderId,
+            customerEmail: email,
+            customerName: name
+          }
+        })
+      });
+      const rzpData = await rzpResp.json();
+      if (!rzpResp.ok || !rzpData?.id) {
+        const msg = rzpData?.error?.description || 'Failed to create Razorpay order.';
+        return json({ error: msg }, 502);
       }
+      rzpOrderId = rzpData.id;
+    } catch {
+      return json({ error: 'Unable to reach Razorpay Orders API. Please try again.' }, 502);
     }
 
     const now = new Date().toISOString();
@@ -1027,7 +1021,7 @@ async function api(request, env, path) {
       rzpOrderId,
       amount: priced.totalPaise,
       currency: 'INR',
-      key: hasLiveKeys ? keyId : 'rzp_test_PulpoffeDemoKey',
+      key: keyId,
       status: 'created',
       subtotal: priced.subtotalPaise / 100,
       shipping: priced.shippingPaise / 100,
@@ -1072,26 +1066,24 @@ async function api(request, env, path) {
     }
 
     const isDemoOrder = String(orderRow.rzp_order_id || '').startsWith('order_demo_');
-    if (isDemoOrder && env.REQUIRE_LIVE_PAYMENTS === '1') {
+    if (isDemoOrder) {
       return json({ error: 'This payment must be started again.' }, 409);
     }
     const keySecret = env.RAZORPAY_KEY_SECRET || '';
-    if (!isDemoOrder) {
-      if (!keySecret || !razorpay_signature) {
-        return json({ error: 'Missing payment signature.' }, 400);
-      }
-      const expected = await hmacSha256Hex(keySecret, `${orderRow.rzp_order_id}|${razorpay_payment_id}`);
-      if (!timingSafeEqualHex(razorpay_signature, expected)) {
-        await logPaymentEvent(env.DB, {
-          orderId: orderRow.id,
-          rzpOrderId: orderRow.rzp_order_id,
-          rzpPaymentId: razorpay_payment_id,
-          eventType: 'callback.invalid_signature',
-          source: 'callback',
-          payload: payload.value
-        });
-        return json({ error: 'Payment signature verification failed.' }, 400);
-      }
+    if (!keySecret || !razorpay_signature) {
+      return json({ error: 'Missing payment signature.' }, 400);
+    }
+    const expected = await hmacSha256Hex(keySecret, `${orderRow.rzp_order_id}|${razorpay_payment_id}`);
+    if (!timingSafeEqualHex(razorpay_signature, expected)) {
+      await logPaymentEvent(env.DB, {
+        orderId: orderRow.id,
+        rzpOrderId: orderRow.rzp_order_id,
+        rzpPaymentId: razorpay_payment_id,
+        eventType: 'callback.invalid_signature',
+        source: 'callback',
+        payload: payload.value
+      });
+      return json({ error: 'Payment signature verification failed.' }, 400);
     }
 
     const now = new Date().toISOString();
@@ -1179,29 +1171,30 @@ async function api(request, env, path) {
     const keyId = env.RAZORPAY_KEY_ID || '';
     const keySecret = env.RAZORPAY_KEY_SECRET || '';
     const hasLiveKeys = Boolean(keyId && keySecret && !keyId.includes('DemoKey'));
+    if (!hasLiveKeys) {
+      return json({ error: 'Online checkout is temporarily unavailable.' }, 503);
+    }
 
-    let nextRzpOrderId = 'order_demo_' + crypto.randomUUID().replace(/-/g, '').slice(0, 14);
-    if (hasLiveKeys) {
-      try {
-        const auth = btoa(`${keyId}:${keySecret}`);
-        const rzpResp = await fetch('https://api.razorpay.com/v1/orders', {
-          method: 'POST',
-          headers: { 'Authorization': `Basic ${auth}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            amount: orderRow.total_paise,
-            currency: orderRow.currency || 'INR',
-            receipt: orderRow.id,
-            notes: { orderId: orderRow.id, retry: 'true', customerEmail: orderRow.customer_email }
-          })
-        });
-        const rzpData = await rzpResp.json();
-        if (!rzpResp.ok || !rzpData?.id) {
-          return json({ error: rzpData?.error?.description || 'Failed to create retry payment order.' }, 502);
-        }
-        nextRzpOrderId = rzpData.id;
-      } catch {
-        return json({ error: 'Unable to reach Razorpay Orders API. Please try again.' }, 502);
+    let nextRzpOrderId = '';
+    try {
+      const auth = btoa(`${keyId}:${keySecret}`);
+      const rzpResp = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: { 'Authorization': `Basic ${auth}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: orderRow.total_paise,
+          currency: orderRow.currency || 'INR',
+          receipt: orderRow.id,
+          notes: { orderId: orderRow.id, retry: 'true', customerEmail: orderRow.customer_email }
+        })
+      });
+      const rzpData = await rzpResp.json();
+      if (!rzpResp.ok || !rzpData?.id) {
+        return json({ error: rzpData?.error?.description || 'Failed to create retry payment order.' }, 502);
       }
+      nextRzpOrderId = rzpData.id;
+    } catch {
+      return json({ error: 'Unable to reach Razorpay Orders API. Please try again.' }, 502);
     }
 
     const now = new Date().toISOString();
@@ -1214,7 +1207,7 @@ async function api(request, env, path) {
       rzpOrderId: nextRzpOrderId,
       amount: orderRow.total_paise,
       currency: orderRow.currency || 'INR',
-      key: hasLiveKeys ? keyId : 'rzp_test_PulpoffeDemoKey',
+      key: keyId,
       order: formatOrder(orderRow)
     });
   }
@@ -1344,7 +1337,7 @@ async function api(request, env, path) {
       }
     }
     const keyId = env.RAZORPAY_KEY_ID || '';
-    const razorpayMode = !keyId || keyId.includes('DemoKey') ? 'sandbox_mock' : (keyId.startsWith('rzp_live_') ? 'live' : 'test');
+    const razorpayMode = !keyId || keyId.includes('DemoKey') ? 'unconfigured' : (keyId.startsWith('rzp_live_') ? 'live' : 'test');
     return json({
       ...cfg,
       razorpayMode,
@@ -1360,11 +1353,11 @@ async function api(request, env, path) {
       const row = await env.DB.prepare("SELECT value FROM site_settings WHERE key = 'store_config'").first();
       const cfg = { ...DEFAULT_STORE_CONFIG, ...(row?.value ? JSON.parse(row.value) : {}) };
       const keyId = env.RAZORPAY_KEY_ID || '';
-      const razorpayMode = !keyId || keyId.includes('DemoKey') ? 'sandbox_mock' : (keyId.startsWith('rzp_live_') ? 'live' : 'test');
+      const razorpayMode = !keyId || keyId.includes('DemoKey') ? 'unconfigured' : (keyId.startsWith('rzp_live_') ? 'live' : 'test');
       return json({
         ...cfg,
         razorpayMode,
-        razorpayKeyId: keyId || 'rzp_test_PulpoffeDemoKey',
+        razorpayKeyId: keyId || 'Not configured',
         webhookConfigured: Boolean(env.RAZORPAY_WEBHOOK_SECRET)
       });
     }
